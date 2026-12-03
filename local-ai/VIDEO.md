@@ -1,0 +1,6 @@
+# Local video smoke test
+Run from local-ai using the existing virtual environment:
+
+    .\.venv\Scripts\python.exe video_runner.py
+
+Defaults to ComfyUI port 8000, existing LTX 2B FP8 checkpoint, existing T5 XXL encoder, 320x320 and 25 frames at 24 fps. Set COMFY_PORT or COMFY_SHARED if paths differ. Requires ComfyUI running and FFmpeg/ffprobe on PATH. No Ollama inference is needed. The test uses a previously generated sample PNG. It validates the live node schema and checks for an idle queue and free GPU memory before submission. It will not interrupt unrelated jobs. No paid API nodes or public publishing. Native render is saved along with a silent padded 1080x1920 H.264 MP4; padding and scaling do not add true visual detail. Job and API graph saved to runtime/video_runs/<id>. If a render was submitted but retrieval failed, use --resume <id> rather than submitting again. If process is killed abruptly, inspect active processes and queue before clearing a stale runtime/pipeline.lock. If schema validation fails, the exact node/input is recorded; do not install arbitrary models or nodes automatically. Model compatibility, rendering and final visual quality must be tested locally. Verify model licensing before commercial publication.
