@@ -11,11 +11,14 @@ console.log("PASS all 10 app sections and direct DOM references");
 const manifest=JSON.parse(read("manifest.webmanifest"));
 for(const x of [manifest.start_url,...manifest.icons.map(i=>i.src)])assert.ok(fs.existsSync(path.join(root,x)),"Missing manifest asset "+x);
 assert.equal(manifest.scope,"./");console.log("PASS manifest assets");
-const body=base.slice(base.indexOf("function offerValid("),base.indexOf("function renderOffers("));
-assert.ok(body.startsWith("function offerValid("),"Offer validator missing");
+const body=base.slice(base.indexOf("function offerFresh("),base.indexOf("function renderOffers("));
+assert.ok(body.startsWith("function offerFresh("),"Offer validator missing");
 const validate=new Function("valid",body+";return offerValid;")(n=>Number.isSafeInteger(n)&&n>=0&&n<=10000000);
 const now=Date.parse("2026-12-04T00:00:00Z");
 const row={status:"approved",currency:"SAR",title:"Test fixture",merchant:"Fixture",price_halalas:500,source_url:"https://example.com/product",verified_at:"2026-12-03T00:00:00Z",expires_at:"2026-12-05T00:00:00Z"};
 const cases=[["approved",row,true],["sample",{...row,status:"sample"},false],["expired",{...row,expires_at:"2026-12-04T00:00:00Z"},false],["stale",{...row,verified_at:"2026-11-29T00:00:00Z"},false],["wrong currency",{...row,currency:"USD"},false],["unsafe protocol",{...row,source_url:"http://example.com"},false],["credentials",{...row,source_url:"https://user:pass@example.com"},false],["float",{...row,price_halalas:5.5},false]];
 for(const [name,x,expected] of cases){assert.equal(validate(x,now),expected,name);console.log("PASS offer",name)}
+const fresh=new Function(body+";return offerFresh;")();
+const freshnessCases=[["boundary",{"verified_at":"2026-12-03T09:00:00Z","expires_at":"2026-12-05T09:00:00Z","channel":"online"},true],["online stale",{"verified_at":"2026-12-03T08:59:59Z","expires_at":"2026-12-05T09:00:00Z","channel":"online"},false],["both stale",{"verified_at":"2026-12-03T08:59:59Z","expires_at":"2026-12-05T09:00:00Z","channel":"both"},false],["in store fresh",{"verified_at":"2026-12-02T09:00:00Z","expires_at":"2026-12-05T09:00:00Z","channel":"in_store"},true],["expired",{"verified_at":"2026-12-03T09:00:00Z","expires_at":"2026-12-04T09:00:00Z","channel":"online"},false],["future",{"verified_at":"2026-12-04T09:00:01Z","expires_at":"2026-12-05T09:00:00Z","channel":"online"},false],["no timezone",{"verified_at":"2026-12-03T09:00:00","expires_at":"2026-12-05T09:00:00Z","channel":"online"},false],["invalid",{"verified_at":"2026-12-03T09:00:00Z","expires_at":"invalidZ","channel":"online"},false],["offset",{"verified_at":"2026-12-03T12:00:00+03:00","expires_at":"2026-12-05T09:00:00Z","channel":"online"},true]];
+for(const [name,x,expected] of freshnessCases){assert.equal(fresh(x,Date.parse("2026-12-04T09:00:00Z")),expected,name);console.log("PASS freshness",name)}
 console.log("Static and unit checks complete; browser and deployment not exercised.");
