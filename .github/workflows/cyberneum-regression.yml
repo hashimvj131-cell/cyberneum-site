@@ -73,3 +73,5 @@ jobs:
           psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/verify_billing_api.sql
           psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/billing_inbox.sql
           psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/verify_billing_inbox.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/billing_premium.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/verify_billing_premium.sql
