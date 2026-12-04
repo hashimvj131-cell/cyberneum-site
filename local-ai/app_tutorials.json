@@ -1,0 +1,428 @@
+{
+  "schema_version": 1,
+  "apps": [
+    {
+      "id": "deals",
+      "title": "Smart Deals",
+      "ar": "العروض الذكية",
+      "scenes": [
+        {
+          "title": "Find a deal",
+          "narration": "Open Smart Deals. Search approved offers by product, retailer, category, pack size or region.",
+          "labels": [
+            "Search approved offers",
+            "Example: milk 1 L",
+            "Matching approved offers"
+          ],
+          "icon": "search"
+        },
+        {
+          "title": "Check the offer details",
+          "narration": "When an approved offer is available, read the price, pack size, region, conditions, last checked date and expiry. Open the source to confirm availability.",
+          "labels": [
+            "Price + pack size",
+            "Region + conditions",
+            "Checked date + expiry"
+          ],
+          "icon": "tag"
+        },
+        {
+          "title": "Browse official retailers",
+          "narration": "If there are no matching offers, use the official retailer links. Choose the correct store or delivery location on the retailer's own website.",
+          "labels": [
+            "LuLu / Nesto / Panda",
+            "Other official retailers",
+            "Confirm location at source"
+          ],
+          "icon": "store"
+        },
+        {
+          "title": "Know the limitations",
+          "narration": "An empty offer list is not a price guarantee. Retailer links are not a live feed, and prices can change. Check the official source before buying.",
+          "labels": [
+            "No matching offers?",
+            "Visit official source",
+            "Confirm before buying"
+          ],
+          "icon": "check"
+        }
+      ]
+    },
+    {
+      "id": "savings",
+      "title": "My Savings",
+      "ar": "مدخراتي",
+      "scenes": [
+        {
+          "title": "Record real savings",
+          "narration": "Open My Savings. Enter a description of money you actually saved, such as a grocery purchase. Do not record estimated savings as real savings.",
+          "labels": [
+            "Description",
+            "Grocery purchase",
+            "Actual savings only"
+          ],
+          "icon": "wallet"
+        },
+        {
+          "title": "Enter the amount",
+          "narration": "For this example, enter five Saudi riyals as the amount saved, then select Record savings. Add another realized saving when you have one.",
+          "labels": [
+            "Amount saved (SAR)",
+            "5.00",
+            "Record savings"
+          ],
+          "icon": "tag"
+        },
+        {
+          "title": "Review the total",
+          "narration": "The app adds your recorded amounts. If you record five riyals and then ten riyals, the total is fifteen. Remove an entry if it was incorrect.",
+          "labels": [
+            "Grocery: SAR 5",
+            "Second saving: SAR 10",
+            "Total: SAR 15"
+          ],
+          "icon": "chart"
+        },
+        {
+          "title": "Manage local data",
+          "narration": "Your entries stay in this browser. They are not synced to an account. The clear local shopping and savings data button removes both lists, so use it carefully.",
+          "labels": [
+            "Browser storage",
+            "No account sync",
+            "Clear both lists carefully"
+          ],
+          "icon": "check"
+        }
+      ]
+    },
+    {
+      "id": "budget",
+      "title": "Smart Finance",
+      "ar": "الميزانية الذكية",
+      "scenes": [
+        {
+          "title": "Enter monthly income",
+          "narration": "Open Smart Finance. Enter your estimated monthly income in Saudi riyals. For this example, use five thousand riyals.",
+          "labels": [
+            "Monthly income (SAR)",
+            "5,000",
+            "Example only"
+          ],
+          "icon": "wallet"
+        },
+        {
+          "title": "Enter monthly expenses",
+          "narration": "Add your total expected monthly expenses, such as rent, groceries, transport and bills. Enter four thousand riyals for this example.",
+          "labels": [
+            "Monthly expenses (SAR)",
+            "4,000",
+            "Include all regular costs"
+          ],
+          "icon": "list"
+        },
+        {
+          "title": "Calculate your budget",
+          "narration": "Select Calculate. The app subtracts expenses from income. Five thousand minus four thousand gives a monthly surplus of one thousand riyals.",
+          "labels": [
+            "Income: SAR 5,000",
+            "Expenses: SAR 4,000",
+            "Surplus: SAR 1,000"
+          ],
+          "icon": "chart"
+        },
+        {
+          "title": "Understand the result",
+          "narration": "If expenses exceed income, the result shows a shortfall. This is a simple estimate, not financial advice, and the entered values are not saved.",
+          "labels": [
+            "Surplus or shortfall",
+            "Simple estimate",
+            "Values are not stored"
+          ],
+          "icon": "check"
+        }
+      ]
+    },
+    {
+      "id": "ksa",
+      "title": "MyKSA Guide",
+      "ar": "دليل السعودية",
+      "scenes": [
+        {
+          "title": "Find an official service",
+          "narration": "Open MyKSA Guide. Search for a service, such as residency, employment or national address. The guide filters its directory of official links.",
+          "labels": [
+            "Find a service",
+            "Example: employment",
+            "Matching official links"
+          ],
+          "icon": "search"
+        },
+        {
+          "title": "Choose the right portal",
+          "narration": "Search employment to find Qiwa. Search national address to find Saudi Post or SPL. For residency, try Absher.",
+          "labels": [
+            "Employment → Qiwa",
+            "National address → SPL",
+            "Residency → Absher"
+          ],
+          "icon": "store"
+        },
+        {
+          "title": "Open the official website",
+          "narration": "Select the relevant link. The official service opens separately. Read the current requirements on that portal and follow its own instructions.",
+          "labels": [
+            "Open official portal",
+            "Read current requirements",
+            "Follow official instructions"
+          ],
+          "icon": "check"
+        },
+        {
+          "title": "Protect your information",
+          "narration": "This preview is a directory, not an artificial intelligence chat or legal adviser. Never enter identity numbers, passwords or documents into the guide.",
+          "labels": [
+            "Directory, not live AI",
+            "No sensitive information",
+            "Verify with official portal"
+          ],
+          "icon": "lock"
+        }
+      ]
+    },
+    {
+      "id": "learning",
+      "title": "Smart Learning",
+      "ar": "التعلم الذكي",
+      "scenes": [
+        {
+          "title": "Select your practice",
+          "narration": "Open Smart Learning. Choose Addition or Multiplication from the level selector. The app generates a fresh arithmetic question.",
+          "labels": [
+            "Level",
+            "Addition / Multiplication",
+            "New arithmetic question"
+          ],
+          "icon": "book"
+        },
+        {
+          "title": "Solve the question",
+          "narration": "Read the question and enter your answer. For example, if the question is seven times four, type twenty-eight.",
+          "labels": [
+            "Example: 7 × 4 = ?",
+            "Your answer: 28",
+            "Check answer"
+          ],
+          "icon": "calc"
+        },
+        {
+          "title": "Get instant feedback",
+          "narration": "Select Check answer. A correct answer receives confirmation. If it is wrong, try again. You can keep practicing the same question.",
+          "labels": [
+            "Correct!",
+            "Or: Try again",
+            "Practice at your pace"
+          ],
+          "icon": "check"
+        },
+        {
+          "title": "Try a new question",
+          "narration": "Select New question to continue. Switch between addition and multiplication whenever you want. This preview is a simple arithmetic practice tool.",
+          "labels": [
+            "New question",
+            "Change level",
+            "Keep practicing"
+          ],
+          "icon": "book"
+        }
+      ]
+    },
+    {
+      "id": "reminders",
+      "title": "Smart Reminders",
+      "ar": "التذكيرات الذكية",
+      "scenes": [
+        {
+          "title": "Create a reminder",
+          "narration": "Open Smart Reminders. Enter a generic reminder title, for example renew a subscription. Avoid entering private document numbers.",
+          "labels": [
+            "Reminder title",
+            "Renew subscription",
+            "No document numbers"
+          ],
+          "icon": "calendar"
+        },
+        {
+          "title": "Select a due date",
+          "narration": "Choose the date from the date field and select Add reminder. The reminder appears in your list, sorted by due date.",
+          "labels": [
+            "Due date",
+            "Add reminder",
+            "Review reminder list"
+          ],
+          "icon": "calendar"
+        },
+        {
+          "title": "Export to your calendar",
+          "narration": "Select Export calendar to download an I C S file. Import that file into your own calendar application and configure any alerts there.",
+          "labels": [
+            "Export calendar (.ics)",
+            "Import into your calendar",
+            "Set alerts in your calendar"
+          ],
+          "icon": "download"
+        },
+        {
+          "title": "Manage reminders",
+          "narration": "Remove reminders you no longer need. The list is stored in this browser only. The app itself does not send background notifications.",
+          "labels": [
+            "Remove old entries",
+            "Browser storage only",
+            "No background alerts"
+          ],
+          "icon": "check"
+        }
+      ]
+    },
+    {
+      "id": "career",
+      "title": "Smart Career",
+      "ar": "المسار المهني",
+      "scenes": [
+        {
+          "title": "Enter your target role",
+          "narration": "Open Smart Career. Enter the role you are targeting, for example maintenance engineer, and your actual years of experience.",
+          "labels": [
+            "Target role",
+            "Maintenance engineer",
+            "Actual years of experience"
+          ],
+          "icon": "document"
+        },
+        {
+          "title": "Describe your skills",
+          "narration": "Enter skills you genuinely have, such as maintenance planning and scheduling. Select Build summary to create an editable template.",
+          "labels": [
+            "Skills",
+            "Planning / Scheduling",
+            "Build summary"
+          ],
+          "icon": "list"
+        },
+        {
+          "title": "Review and edit",
+          "narration": "Read the generated CV summary. Edit the wording and verify every detail. The app does not invent qualifications or create a complete CV.",
+          "labels": [
+            "Editable CV summary",
+            "Check every fact",
+            "Improve the wording"
+          ],
+          "icon": "document"
+        },
+        {
+          "title": "Download and continue",
+          "narration": "Select Download text to save your summary. Use the job links, LinkedIn Jobs or Bayt, to continue your own search.",
+          "labels": [
+            "Download text (.txt)",
+            "LinkedIn Jobs / Bayt",
+            "Review before applying"
+          ],
+          "icon": "download"
+        }
+      ]
+    },
+    {
+      "id": "languages",
+      "title": "Smart Languages",
+      "ar": "اللغات الذكية",
+      "scenes": [
+        {
+          "title": "Start with a phrase",
+          "narration": "Open Smart Languages. You will see an everyday phrase in English or Arabic, depending on the website language.",
+          "labels": [
+            "Everyday phrase",
+            "Example: Hello",
+            "English / Arabic"
+          ],
+          "icon": "book"
+        },
+        {
+          "title": "Reveal the translation",
+          "narration": "Think of the translation, then select Show translation to reveal the other language. Select it again to hide the answer.",
+          "labels": [
+            "Think of the meaning",
+            "Show translation",
+            "Hide and recall"
+          ],
+          "icon": "cards"
+        },
+        {
+          "title": "Practice another phrase",
+          "narration": "Select Next phrase to move through the flashcards. Practice useful expressions, such as thank you and asking for a price.",
+          "labels": [
+            "Next phrase",
+            "Thank you",
+            "How much does this cost?"
+          ],
+          "icon": "cards"
+        },
+        {
+          "title": "Change the display language",
+          "narration": "Use the English or Arabic language button at the top of the website to switch the starting language. This is text flashcard practice, not a live conversation tutor.",
+          "labels": [
+            "Website language toggle",
+            "Arabic / English",
+            "Text flashcard practice"
+          ],
+          "icon": "check"
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "title": "Smart Travel",
+      "ar": "السفر الذكي",
+      "scenes": [
+        {
+          "title": "Enter your trip details",
+          "narration": "Open Smart Travel. Enter the number of travelers and the estimated transport cost per person. For this example, two travelers at five hundred riyals each.",
+          "labels": [
+            "Travelers: 2",
+            "Transport per person: SAR 500",
+            "Transport total: SAR 1,000"
+          ],
+          "icon": "plane"
+        },
+        {
+          "title": "Add accommodation and costs",
+          "narration": "Enter the number of nights, the total lodging cost per night and other total costs. For example, three nights at two hundred riyals, plus three hundred for other costs.",
+          "labels": [
+            "Nights: 3",
+            "Lodging per night: SAR 200",
+            "Other costs: SAR 300"
+          ],
+          "icon": "wallet"
+        },
+        {
+          "title": "Estimate your trip",
+          "narration": "Select Estimate trip. The total is transport for all travelers, plus lodging for all nights, plus other costs. In this example the estimate is nineteen hundred riyals.",
+          "labels": [
+            "Transport: SAR 1,000",
+            "Lodging + other: SAR 900",
+            "Total: SAR 1,900"
+          ],
+          "icon": "calc"
+        },
+        {
+          "title": "Prepare to travel",
+          "narration": "Tick items in the packing checklist. Check official travel information and airline websites separately. This tool does not quote live fares or verify visas.",
+          "labels": [
+            "Packing checklist",
+            "Visit Saudi / Saudia",
+            "Verify fares and visas separately"
+          ],
+          "icon": "list"
+        }
+      ]
+    }
+  ]
+}
