@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
 const el=id=>document.getElementById(id),local=location.origin==="http://127.0.0.1:8095",tr=(a,b)=>document.documentElement.lang==="ar"?b:a;
-const panel=el("local-assistant");if(!local)return;panel.hidden=false;
+const panel=el("local-assistant");if(!local)return;panel.hidden=false;el("paddle-sandbox-link").hidden=false;
 let active=false;
 el("local-ai-form").onsubmit=async e=>{
  e.preventDefault();if(active)return;
