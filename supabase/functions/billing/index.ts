@@ -70,7 +70,12 @@ Deno.serve(async req=>{
  }
  if(action==="drain"){
    if(!ready)return reply(503,{error:"Sandbox payments not configured"});
-   if(!env("CYBERNEUM_WORKER_SECRET")||req.headers.get("authorization")!=="Bearer "+env("CYBERNEUM_WORKER_SECRET"))return reply(401,{error:"Worker only"});
+   const bearer=req.headers.get("authorization")||"";
+   const legacy=env("CYBERNEUM_WORKER_SECRET");
+   if(!(legacy&&bearer==="Bearer "+legacy)){
+     if(!/^Bearer [a-f0-9]{64}$/.test(bearer))return reply(401,{error:"Worker only"});
+     try{if(await rpc("billing_sandbox_consume_worker_token",{p_token:bearer.slice(7)})!==true)return reply(401,{error:"Worker only"})}catch{return reply(503,{error:"Worker authorization unavailable"})}
+   }
    try{return reply(200,await drainOne())}catch{return reply(503,{error:"Retry later"})}
  }
  if(origin!==allowed)return reply(403,{error:"Forbidden"});
