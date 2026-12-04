@@ -1,0 +1,15 @@
+# Cyberneum Plus implementation boundaries
+
+All ten modules now have browser-based preview functionality. MyKSA is a directory, not a live LLM. Career is a fact-based text template, not a credential generator. Reminders export all-day calendar entries but do not send server alerts. Travel estimates are user-entered and never live quotes. Arabic translation is partial; complete localization and accessibility testing are required.
+
+## Offers
+Use authorized merchant inputs only. Stage a JSON array locally with:
+`python stage_offers.py path/to/approved-offers.json --domain merchant.example`
+Required fields: status (approved), is_sample (false), title, merchant, source_url, approved_by, currency (SAR), price_halalas (integer), verified_at and expires_at (ISO timestamps with timezone). Explicit merchant domain approval required. Validation rejects stale, expired, duplicate, sample and unauthorized-domain rows. It cannot verify the truth of a claimed price. Review the resulting runtime/offers.review.json before any publication; plus/offers.json stays empty. Never commit private approval metadata or customer data.
+Run tests from local-ai: `python -m unittest test_stage_offers`.
+
+## Account and payment foundation
+backend/schema.sql is an unapplied Supabase/Postgres schema with own-user access and server-only entitlement writes. No real authentication project exists yet. Before enabling sync: decide data residency, consent, retention, deletion and privacy policy, test RLS with two users and anonymous sessions. Do not store passport/Iqama numbers, identity images or payment card data. Payment provider selection, merchant approval, legally authorized entity and signed webhook verification are prerequisites. Use test mode only; hosted checkout, idempotent renewal/cancellation webhook and account entitlement checks are not implemented. Never accept client-side payment success as authority.
+
+## Deployment
+Develop only on cyberneum-plus-phase1. Browser test all tools and Arabic RTL, offline behavior and mobile installation on HTTPS. Existing affiliate pages remain untouched except homepage link. No production release or billing. Local generation uses ComfyUI, Ollama, DuckDB and FFmpeg; the public web app does not expose local ports. Production AI requests and approved feed/media sync require a dedicated authenticated backend. 
