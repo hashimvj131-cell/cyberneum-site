@@ -1,9 +1,12 @@
 "use strict";
 (()=>{
 const el=id=>document.getElementById(id),c=window.CYBERNEUM_MEMBER_CONFIG,message=el("member-message");
-if(!c||c.mode!=="sandbox"||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.supabaseUrl)||!c.anonKey||!/^test_[A-Za-z0-9]+$/.test(c.paddleClientToken)){message.textContent="Hosted sandbox configuration pending. No payments enabled.";return}
+const live=c&&c.mode==="production";
+if(!c||!(c.mode==="sandbox"||live)||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.supabaseUrl)||!c.anonKey||!(live?/^live_[A-Za-z0-9]+$/:/^test_[A-Za-z0-9]+$/).test(c.paddleClientToken)){message.textContent="Membership sign-up is not open yet.";return}
+const notice=el("member-mode");if(notice)notice.textContent=live?"Billed monthly by Paddle.com, our Merchant of Record. Cancel any time from Manage subscription.":"Sandbox only. No real charges or production access.";
+if(live){document.title="Cyberneum Plus member account";const b=el("member-checkout");if(b)b.textContent="Subscribe — US$2.67/month";document.querySelectorAll("summary").forEach(x=>{x.textContent=x.textContent.replace(/sandbox /i,"")});document.querySelectorAll("details p").forEach(x=>{x.textContent=x.textContent.replace(/verified sandbox /i,"")});const a=el("member-admin");if(a)a.textContent="Load membership counts";}
 let session=null,busy=false,paddleReady=false;
-el("member-auth").hidden=false;message.textContent="Sign in or create a sandbox member account.";
+el("member-auth").hidden=false;message.textContent=live?"Sign in or create your Cyberneum Plus account.":"Sign in or create a sandbox member account.";
 async function request(path,body,auth=false,method="POST"){
  const response=await fetch(c.supabaseUrl+path,{method,headers:{"Content-Type":"application/json",apikey:c.anonKey,...(auth?{Authorization:"Bearer "+session}:{})},body:JSON.stringify(body),cache:"no-store",redirect:"error"});
  if(!response.ok&&path.startsWith("/auth/v1/token")&&response.status===400)throw Error("Email or password is incorrect, or the email is not confirmed yet. Use \u201cSend password reset email\u201d if needed.");
@@ -14,7 +17,7 @@ async function request(path,body,auth=false,method="POST"){
 }
 const action=name=>request("/functions/v1/billing?action="+name,{},true);
 function renderLogin(){session=null;el("member-account").hidden=true;el("member-auth").hidden=false;el("member-password").value="";el("member-status").textContent="";el("member-admin-result").textContent="";el("cloud-result").replaceChildren();el("cloud-savings").reset();el("member-reset").hidden=true}
-async function status(){const result=await action("status");el("member-status").textContent=(result.access?"Sandbox membership active":"Sandbox membership inactive")+" — "+String(result.reason)+(result.valid_until?" · Until "+new Date(result.valid_until).toLocaleString():"");}
+async function status(){const result=await action("status");el("member-status").textContent=(live?(result.access?"Membership active":"Membership inactive"):(result.access?"Sandbox membership active":"Sandbox membership inactive"))+" — "+String(result.reason)+(result.valid_until?" · Until "+new Date(result.valid_until).toLocaleString():"");}
 async function guard(fn){if(busy)return;busy=true;try{await fn()}catch(e){message.textContent=e.message||"Request failed."}finally{busy=false}}
 async function login(create){
  const email=el("member-email").value.trim(),password=el("member-password").value;
@@ -22,7 +25,7 @@ async function login(create){
  try{
  const data=await request(create?"/auth/v1/signup?redirect_to="+encodeURIComponent(location.origin+location.pathname):"/auth/v1/token?grant_type=password",{email,password});
  if(typeof data.access_token!=="string"){message.textContent="Check your email for account verification, then sign in.";return}
- session=data.access_token;el("member-auth").hidden=true;el("member-account").hidden=false;message.textContent="Signed in to sandbox.";await status();
+ session=data.access_token;el("member-auth").hidden=true;el("member-account").hidden=false;message.textContent=live?"Signed in.":"Signed in to sandbox.";await status();
  }finally{el("member-password").value=""}
 }
 el("member-auth").onsubmit=e=>{e.preventDefault();guard(()=>login(false))};
@@ -52,10 +55,10 @@ el("member-signout").onclick=()=>guard(async()=>{try{await request("/auth/v1/log
 async function paddle(){
  if(paddleReady)return;
  await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.paddle.com/paddle/v2/paddle.js";s.onload=resolve;s.onerror=reject;document.head.append(s)});
- Paddle.Environment.set("sandbox");Paddle.Initialize({token:c.paddleClientToken,eventCallback:e=>{if(e.name==="checkout.completed"){message.textContent="Test checkout completed. Access requires verified server reconciliation.";guard(status)}}});paddleReady=true;
+ if(!live)Paddle.Environment.set("sandbox");Paddle.Initialize({token:c.paddleClientToken,eventCallback:e=>{if(e.name==="checkout.completed"){message.textContent=live?"Payment received. Your membership will activate within a minute — press Refresh membership.":"Test checkout completed. Access requires verified server reconciliation.";guard(status)}}});paddleReady=true;
 }
 el("member-checkout").onclick=()=>guard(async()=>{
- message.textContent="Opening sandbox checkout…";
+ message.textContent=live?"Opening secure checkout…":"Opening sandbox checkout…";
  const result=await action("checkout");
  if(result.status==="already_bound"){message.textContent="Subscription already linked; use Manage subscription.";return}
  if(!/^txn_[a-z0-9]{26}$/.test(result.transaction_id))throw Error("Invalid checkout response");

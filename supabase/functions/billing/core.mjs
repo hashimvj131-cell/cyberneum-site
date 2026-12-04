@@ -1,5 +1,6 @@
-// Sandbox-only server orchestration. Pure dependency-injected functions for CI.
-export const PRICE="pri_01m90h3qygrxr55p2pzn7h5b41";
+// Server orchestration (Paddle sandbox or live). Pure dependency-injected functions for CI.
+// Live deployments set CYBERNEUM_PRICE_ID; sandbox and tests keep the sandbox price.
+export const PRICE=(typeof Deno!=="undefined"&&Deno.env.get("CYBERNEUM_PRICE_ID"))||"pri_01m90h3qygrxr55p2pzn7h5b41";
 export const validId=(v,p)=>typeof v==="string"&&new RegExp("^"+p+"_[a-z0-9]{26}$").test(v);
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const must=(x,msg)=>{if(!x)throw Error(msg)};
