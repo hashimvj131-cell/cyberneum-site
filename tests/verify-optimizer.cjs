@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict");
+const {optimize,normalize}=require("../plus/optimizer-core.js");
+const item=(name,qty,prices)=>({name,qty,prices:[...prices,...Array(8-prices.length).fill(null)]});
+const costs=(...v)=>[...v,...Array(8-v.length).fill(0)];
+let r=optimize({items:[item("Milk 1 L",1,[800,700]),item("Rice 5 kg",1,[3200,3600])],costs:costs(0,0)});
+assert.equal(r.gross.goods,3900);assert.equal(r.net.total,3900);assert.equal(r.single[0].goods,4000);assert.equal(r.single[1].goods,4300);
+r=optimize({items:[item("Milk 1 L",1,[800,700]),item("Rice 5 kg",1,[3200,3600])],costs:costs(0,200)});
+assert.equal(r.gross.goods,3900);assert.equal(r.net.total,4000);assert.deepEqual(r.net.used,["LuLu"]);
+r=optimize({items:[item("A",2,[100,null]),item("B",3,[null,200])],costs:costs(50,70)});
+assert.equal(r.net.goods,800);assert.equal(r.net.total,920);assert.ok(!r.single.some(x=>x.complete));
+r=optimize({items:[item("Missing",1,[])],costs:costs()});assert.equal(r.net,null);assert.deepEqual(r.missing,["Missing"]);
+r=optimize({items:[item("Free",1,[0,null])],costs:costs()});assert.equal(r.net.total,0);
+r=optimize({items:[]});assert.equal(r.net,null);
+assert.equal(normalize({items:[item("Bad",0,[100])]}).items.length,0);
+assert.equal(normalize({items:[item("Bad",1,[-1])]}).items.length,0);
+console.log("PASS optimizer: quantities, missing prices, travel costs, full/partial coverage, zero and invalid entries");
