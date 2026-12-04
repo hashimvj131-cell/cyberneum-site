@@ -13,3 +13,10 @@ backend/schema.sql is an unapplied Supabase/Postgres schema with own-user access
 
 ## Deployment
 Develop only on cyberneum-plus-phase1. Browser test all tools and Arabic RTL, offline behavior and mobile installation on HTTPS. Existing affiliate pages remain untouched except homepage link. No production release or billing. Local generation uses ComfyUI, Ollama, DuckDB and FFmpeg; the public web app does not expose local ports. Production AI requests and approved feed/media sync require a dedicated authenticated backend. 
+
+## Development verification — 2026-12-04
+- All ten customer sections now exist. Six previously planned modules have functional local-only tools. Existing shopping, deals, savings and budget prototypes are preserved.
+- JavaScript source syntax parsed; 66 IDs checked with no duplicates or unresolved direct element references at verification time. PWA manifest parsed. Eight offer-rule tests passed in Node 22 using the extracted validator; initial isolated JS harness lacked URL support, so URL tests were rerun in Node. Eleven Python offer-staging unit cases passed against a copied core implementation in Python 3.13. Full repository/browser integration, actual Windows Python 3.11, PostgreSQL RLS and PWA installation were not tested.
+- Repeat from repository root: `node tests/verify-preview.cjs`; from local-ai: `python -m unittest -v test_stage_offers`.
+- Public offers list remains empty. No payment/account services connected; no main merge.
+- Next independent tasks: finish Arabic dynamic localization; browser and PWA tests; expand learning and language content; add savings goal and watchlist; build authenticated account and payment test-mode contracts; implement approved local content export and data synchronization. Skip blocked tasks until authorized sources or credentials are available.
