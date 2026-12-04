@@ -36,7 +36,7 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright");
  active=false;await page.locator("#cloud-load").click();await page.waitForFunction(()=>document.getElementById("member-message").textContent.includes("Active membership"));
  page.once("dialog",d=>d.accept());await page.locator("#cloud-delete").click();await page.waitForFunction(()=>document.getElementById("cloud-result").textContent.includes("deleted"));assert.equal(deleted,true);
  await page.locator("#member-signout").click();await page.waitForFunction(()=>!document.getElementById("member-auth").hidden);
- await page.goto(url+"#type=recovery&access_token=fixture-recovery&refresh_token=fixture-refresh");await page.waitForFunction(()=>!document.getElementById("member-reset").hidden);
+ await page.goto(url+"?recovery=1#type=recovery&access_token=fixture-recovery&refresh_token=fixture-refresh");await page.waitForFunction(()=>!document.getElementById("member-reset").hidden);
  assert.equal(new URL(page.url()).hash,"");await page.locator("#member-new-password").fill("new-fixture-password-123");await page.locator("#member-reset button").click();await page.waitForFunction(()=>document.getElementById("member-message").textContent.includes("Password updated"));assert.equal(passwordUpdated,true);
  assert.deepEqual(errors,[]);console.log("PASS member browser: disabled default, recovery, sign-in, paid savings, health, expiry and deletion (mock services)");
  }finally{await browser.close()}
