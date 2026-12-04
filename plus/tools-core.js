@@ -35,7 +35,7 @@ function findServices(rows,query,category){
  return rows.filter(x=>(!category||x.category===category)&&words.every(w=>norm([x.en,x.ar,x.keywords].join(" ")).includes(w)));
 }
 function compareSkills(owned,required){
- const parse=s=>[...new Map(String(s).split(/[,;\n،]+/).map(v=>v.trim()).filter(Boolean).map(v=>[norm(v),v]).filter(([k])=>k)).entries()].slice(0,50);
+ const parse=s=>{const unique=new Map();for(const raw of String(s).split(/[,;\n،]+/)){const v=raw.trim(),k=norm(v);if(k&&!unique.has(k))unique.set(k,v)}return [...unique.entries()].slice(0,50)};
  const have=new Set(parse(owned).map(x=>x[0])),needs=parse(required);
  return {matched:needs.filter(x=>have.has(x[0])).map(x=>x[1]),review:needs.filter(x=>!have.has(x[0])).map(x=>x[1]),total:needs.length};
 }
