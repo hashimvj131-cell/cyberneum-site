@@ -1,0 +1,66 @@
+// @ts-nocheck
+import {checkout,reconcile,portal} from "./core.mjs";
+const env=k=>Deno.env.get(k)||"";
+const root=env("SUPABASE_URL"),anon=env("SUPABASE_ANON_KEY"),service=env("SUPABASE_SERVICE_ROLE_KEY"),key=env("PADDLE_SANDBOX_API_KEY"),secret=env("PADDLE_SANDBOX_WEBHOOK_SECRET");
+const allowed=env("CYBERNEUM_SANDBOX_ORIGIN"),admin=new Set(env("CYBERNEUM_ADMIN_UUIDS").split(",").filter(Boolean));
+const ready=env("CYBERNEUM_BILLING_MODE")==="sandbox"&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(root)&&/^pdl_sdbx_apikey_[A-Za-z0-9_]+$/.test(key)&&!!secret&&!!anon&&!!service&&/^https:\/\/[a-z0-9.-]+(?::\d+)?$/.test(allowed);
+async function call(url,method,headers,body){
+ const r=await fetch(url,{method,headers:{...headers,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),redirect:"error",signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw Error("Upstream request rejected");
+ return await r.json();
+}
+const rpc=(name,body,token=service)=>call(root+"/rest/v1/rpc/"+name,"POST",{apikey:token===service?service:anon,Authorization:"Bearer "+token},body);
+async function paddle(method,path,body){
+ if(!/^\/(?:prices|transactions|subscriptions|adjustments|customers)(?:[/?]|$)/.test(path))throw Error("Unsupported provider path");
+ return (await call("https://sandbox-api.paddle.com"+path,method,{Authorization:"Bearer "+key,"Paddle-Version":"1"},body)).data;
+}
+const api={rpc,paddle,find:async params=>(await rpc("billing_sandbox_find",{p_user:null,p_txn:null,p_sub:null,...params}))[0]??null,
+ list:async path=>{
+   let url=new URL("https://sandbox-api.paddle.com"+path),rows=[];
+   for(let i=0;i<5;i++){
+     if(url.origin!=="https://sandbox-api.paddle.com"||!["/transactions","/adjustments"].includes(url.pathname))throw Error("Invalid pagination");
+     const p=await call(url.href,"GET",{Authorization:"Bearer "+key,"Paddle-Version":"1"});
+     if(!Array.isArray(p.data))throw Error("Invalid list");
+     rows.push(...p.data);
+     if(p.meta?.pagination?.has_more===false)return rows;
+     if(p.meta?.pagination?.has_more!==true||typeof p.meta.pagination.next!=="string")throw Error("Missing pagination");
+     url=new URL(p.meta.pagination.next);
+   }throw Error("Review required: pagination limit");
+ }};
+async function signed(raw,header){
+ if(!header||header.length>4096)throw Error("Signature required");
+ const fields=header.split(";").map(x=>x.split("=")),ts=fields.filter(x=>x[0]==="ts").map(x=>x[1]),sigs=fields.filter(x=>x[0]==="h1").map(x=>x[1]);
+ if(ts.length!==1||!/^\d{1,12}$/.test(ts[0])||Math.abs(Date.now()/1000-Number(ts[0]))>5)throw Error("Invalid timestamp");
+ const enc=new TextEncoder(),prefix=enc.encode(ts[0]+":"),data=new Uint8Array(prefix.length+raw.length);data.set(prefix);data.set(raw,prefix.length);
+ const cryptoKey=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+ for(const sig of sigs){if(/^[0-9a-f]{64}$/.test(sig)&&await crypto.subtle.verify("HMAC",cryptoKey,Uint8Array.from(sig.match(/../g),x=>parseInt(x,16)),data))return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw))}
+ throw Error("Invalid signature");
+}
+async function bounded(req){
+ const reader=req.body?.getReader();if(!reader)throw Error("Missing body");
+ const parts=[];let len=0;try{while(true){const {done,value}=await reader.read();if(done)break;len+=value.length;if(len>1048576){await reader.cancel();throw Error("Body too large")}parts.push(value)}}finally{reader.releaseLock()}
+ const b=new Uint8Array(len);let i=0;for(const p of parts){b.set(p,i);i+=p.length}return b;
+}
+Deno.serve(async req=>{
+ const origin=req.headers.get("origin"),cors=origin===allowed?{"Access-Control-Allow-Origin":allowed,"Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"}:{};
+ const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...cors}});
+ if(!ready)return reply(503,{error:"Sandbox not configured"});
+ if(req.method==="OPTIONS")return origin===allowed?reply(200,{}):reply(403,{error:"Forbidden"});
+ if(req.method!=="POST")return reply(405,{error:"POST only"});
+ const action=new URL(req.url).searchParams.get("action");
+ if(action==="webhook"){
+   let event;try{event=await signed(await bounded(req),req.headers.get("Paddle-Signature"))}catch{return reply(400,{error:"Invalid webhook"})}
+   try{return reply(200,await reconcile(api,event))}catch{return reply(503,{error:"Reconciliation retry required"})}
+ }
+ if(origin!==allowed)return reply(403,{error:"Forbidden"});
+ const auth=req.headers.get("authorization");if(!auth||!/^Bearer [A-Za-z0-9._-]+$/.test(auth))return reply(401,{error:"Sign in required"});
+ const token=auth.slice(7);
+ let user;try{user=await call(root+"/auth/v1/user","GET",{apikey:anon,Authorization:auth});if(!user.id||!user.email_confirmed_at)throw Error("Unverified")}catch{return reply(401,{error:"Verified account required"})}
+ try{
+   if(action==="status")return reply(200,(await rpc("billing_sandbox_my_status",{},token))[0]);
+   if(action==="checkout")return reply(200,await checkout(api,user.id));
+   if(action==="portal")return reply(200,await portal(api,user.id));
+   if(action==="admin"){if(!admin.has(user.id))return reply(403,{error:"Admin only"});return reply(200,(await rpc("billing_sandbox_admin_summary",{}))[0])}
+   return reply(404,{error:"Unknown action"});
+ }catch{return reply(503,{error:"Sandbox operation needs review or retry"})}
+});
