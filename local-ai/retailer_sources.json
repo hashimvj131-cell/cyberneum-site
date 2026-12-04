@@ -5,7 +5,8 @@
     {
       "merchant": "Nesto",
       "urls": [
-        "https://nestooffers.com/"
+        "https://nestooffers.com/",
+        "https://nestooffers.com/get-offers/Nesto-Hypermarket-King-Saud"
       ],
       "mode": "flyer"
     },
@@ -50,7 +51,8 @@
     {
       "merchant": "Danube",
       "urls": [
-        "https://www.danube.sa/"
+        "https://www.danube.sa/",
+        "https://www.danube.sa/brochures/162"
       ],
       "mode": "catalogue"
     },
