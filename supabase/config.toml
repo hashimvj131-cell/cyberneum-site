@@ -1,0 +1,4 @@
+project_id = "cyberneum-plus-sandbox"
+
+[functions.billing]
+verify_jwt = false
