@@ -1,0 +1,75 @@
+"use strict";
+(()=>{
+const el=id=>document.getElementById(id),key="cyberneum.apps.v1",T=window.CyberneumTools,L=window.CyberneumLife;
+let state={reminders:[],packing:[],lang:"en",learning:T.normalizeStats(null),learned:[]};
+const validDate=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+try{const v=JSON.parse(localStorage.getItem(key)||"null");if(v){state.learned=L.learnedIds(v.learned);state.learning=T.normalizeStats(v.learning);state.lang=v.lang==="ar"?"ar":"en";state.reminders=Array.isArray(v.reminders)?v.reminders.filter(x=>x&&typeof x.title==="string"&&x.title.length<=80&&validDate(x.date)).slice(0,200).map(x=>({title:x.title,date:x.date,done:x.done===true})):[];state.packing=Array.isArray(v.packing)?v.packing.filter(x=>Number.isInteger(x)&&x>=0&&x<6):[]}}catch(e){el("extra-storage").textContent="Local storage unavailable."}
+const tr=(en,ar)=>state.lang==="ar"?ar:en;
+function save(){try{localStorage.setItem(key,JSON.stringify(state));el("extra-storage").textContent=""}catch(e){el("extra-storage").textContent=tr("Could not save locally.","تعذّر الحفظ محلياً.")}}
+function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+const official=[
+["Absher","أبشر","https://www.absher.sa/","residency passport vehicle iqama إقامة جواز مركبة"],
+["Qiwa","قوى","https://www.qiwa.sa/","employment work contract وظيفة عمل عقد"],
+["Ministry of Foreign Affairs","وزارة الخارجية","https://www.mofa.gov.sa/","visa consular تأشيرة قنصلية"],
+["Saudi Post / SPL","البريد السعودي","https://splonline.com.sa/","address delivery national عنوان وطني"],
+["ZATCA","هيئة الزكاة والضريبة والجمارك","https://zatca.gov.sa/","tax customs ضريبة جمارك"],
+["Ministry of Commerce","وزارة التجارة","https://mc.gov.sa/","business consumer complaint تجارة شكوى مستهلك"]];
+const serviceCategories=["residency","work","visa","address","tax","business"];
+const serviceRows=official.map(([en,ar,url,keywords],i)=>({en,ar,url,keywords,category:serviceCategories[i]}));
+function ksa(){const out=el("ksa-results");out.replaceChildren();for(const x of T.findServices(serviceRows,el("ksa-search").value,el("ksa-category").value)){const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=tr(x.en,x.ar);out.append(a)}if(!out.children.length)out.textContent=tr("No matching service. Try another term.","لا توجد خدمة مطابقة. جرّب كلمة أخرى.")}
+el("ksa-search").addEventListener("input",ksa);el("ksa-category").addEventListener("change",ksa);
+let currentQuestion=null,firstAttempt=false,lastFeedback=null,hintShown=false;
+function learningStats(){const s=state.learning;el("learn-stats").textContent=tr("First attempts: ","المحاولات الأولى: ")+s.answered+" · "+tr("Correct: ","الصحيحة: ")+s.correct+" · "+tr("Accuracy: ","الدقة: ")+(s.answered?Math.round(s.correct/s.answered*100):0)+"% · "+tr("Best streak: ","أفضل سلسلة: ")+s.best}
+function learningText(){el("learn-result").textContent=lastFeedback===null?"":lastFeedback?tr("Correct!","صحيح!"):tr("Try again.","حاول مرة أخرى.");el("learn-hint-result").textContent=hintShown&&currentQuestion?T.hint(currentQuestion,state.lang==="ar"):"";learningStats()}
+function question(){currentQuestion=T.question(el("learn-level").value,el("learn-difficulty").value);firstAttempt=false;lastFeedback=null;hintShown=false;el("learn-question").textContent=currentQuestion.a+" "+currentQuestion.sign+" "+currentQuestion.b+" = ?";el("learn-answer").value="";learningText()}
+el("learn-level").addEventListener("change",question);el("learn-difficulty").addEventListener("change",question);el("learn-next").addEventListener("click",question);
+el("learn-form").addEventListener("submit",e=>{e.preventDefault();if(!currentQuestion||!el("learn-answer").value.trim())return;lastFeedback=Number(el("learn-answer").value)===currentQuestion.answer;if(!firstAttempt){state.learning=T.score(state.learning,lastFeedback);firstAttempt=true;save()}learningText()});
+el("learn-hint").onclick=()=>{hintShown=true;learningText()};
+el("learn-reset").onclick=()=>{if(confirm(tr("Reset practice statistics?","إعادة ضبط الإحصاءات؟"))){state.learning=T.normalizeStats(null);save();question()}};
+let skillComparison=null;
+function renderSkills(){const out=el("skill-result");out.replaceChildren();if(!skillComparison)return;for(const [title,values] of [[tr("Exact matches","المطابقات النصية"),skillComparison.matched],[tr("Requirements to review","متطلبات للمراجعة"),skillComparison.review]]){const h=document.createElement("h4");h.textContent=title+" ("+values.length+")";out.append(h);const list=document.createElement("ul");for(const v of values){const li=document.createElement("li");li.textContent=v;list.append(li)}out.append(list)}}
+el("skill-form").addEventListener("submit",e=>{e.preventDefault();skillComparison=T.compareSkills(el("skill-owned").value,el("skill-required").value);renderSkills()});
+const sar=n=>new Intl.NumberFormat(tr("en-SA","ar-SA"),{style:"currency",currency:"SAR"}).format(n/100);
+function resultRows(out,rows){out.replaceChildren();const dl=document.createElement("dl");for(const [label,value] of rows){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=value;dl.append(dt,dd)}out.append(dl)}
+let budgetDetail=null;
+function showBudget(){if(!budgetDetail)return;const b=budgetDetail;resultRows(el("life-budget-result"),[[tr("Total expenses","إجمالي المصروفات"),sar(b.spent)],[tr("Monthly balance","الرصيد الشهري"),sar(b.remaining)],[tr("Balance after savings goal","الرصيد بعد هدف الادخار"),sar(b.afterGoal)],[tr("Potential savings rate","نسبة الادخار المحتملة"),b.savingRate===null?"—":b.savingRate.toFixed(1)+"%"]])}
+el("life-budget").addEventListener("submit",e=>{e.preventDefault();const m=id=>L.moneyInput(el(id).value);budgetDetail=L.budget(m("life-income"),["housing","food","transport","bills","debt","other"].map(x=>m("life-"+x)),m("life-goal"));if(budgetDetail)showBudget();else el("life-budget-result").textContent=tr("Check the amounts.","تحقق من المبالغ.")});
+function todayLocal(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function reminders(){
+ const list=el("reminder-list"),filter=el("reminder-filter").value,today=todayLocal();list.replaceChildren();state.reminders.sort((a,b)=>a.date.localeCompare(b.date));
+ const statuses={overdue:tr("Overdue","متأخر"),today:tr("Due today","اليوم"),soon:tr("Due within 7 days","خلال ٧ أيام"),later:tr("Upcoming","قادم"),done:tr("Completed","مكتمل")};
+ let active=0,overdue=0;
+ state.reminders.forEach((x,i)=>{const status=L.dateStatus(x.date,today,x.done);if(!x.done)active++;if(status==="overdue")overdue++;
+ if(filter!=="all"&&!(filter==="active"&&!x.done)&&!(filter==="soon"&&["today","soon"].includes(status))&&filter!==status)return;
+ const li=document.createElement("li");li.textContent=x.date+" — "+x.title+" · "+statuses[status]+" ";
+ for(const [label,action] of [[x.done?tr("Reopen","إعادة فتح"):tr("Complete","إكمال"),()=>{x.done=!x.done;save();reminders()}],[tr("Remove","حذف"),()=>{state.reminders.splice(i,1);save();reminders()}]]){const btn=document.createElement("button");btn.type="button";btn.className="secondary";btn.textContent=label;btn.onclick=action;li.append(btn)}list.append(li)});
+ el("reminder-count").textContent=tr("Active: ","نشطة: ")+active+" · "+tr("Overdue: ","متأخرة: ")+overdue+" · "+tr("Completed: ","مكتملة: ")+(state.reminders.length-active);
+ if(!list.children.length)list.textContent=tr("No matching reminders.","لا توجد تذكيرات مطابقة.");
+}
+el("reminder-filter").onchange=reminders;
+el("reminder-form").addEventListener("submit",e=>{e.preventDefault();const title=el("reminder-title").value.trim(),date=el("reminder-date").value;if(!title||!validDate(date)||state.reminders.length>=200)return;state.reminders.push({title,date,done:false});save();reminders();e.target.reset()});
+const icsEscape=s=>s.replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+el("calendar-export").onclick=()=>{const active=state.reminders.filter(x=>!x.done);if(!active.length)return;const stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");let rows=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cyberneum//Local Reminders//EN","CALSCALE:GREGORIAN"];active.forEach((x,i)=>rows.push("BEGIN:VEVENT","UID:"+stamp+"-"+i+"-"+Math.random().toString(36).slice(2)+"@cyberneum.space","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+x.date.replace(/-/g,""),"SUMMARY:"+icsEscape(x.title),"END:VEVENT"));rows.push("END:VCALENDAR");download("cyberneum-reminders.ics",rows.join("\r\n")+"\r\n","text/calendar;charset=utf-8")};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)reminders()});setInterval(reminders,60000);
+el("career-form").addEventListener("submit",e=>{e.preventDefault();const role=el("career-role").value.trim(),skills=el("career-skills").value.trim(),years=Number(el("career-years").value);if(!role||!skills||!Number.isInteger(years)||years<0||years>70)return;el("career-result").value=tr("Target role: "+role+"\nExperience: "+years+" years\nSkills: "+skills+"\nSeeking opportunities to apply these skills in "+role+" roles.","الوظيفة المستهدفة: "+role+"\nسنوات الخبرة: "+years+"\nالمهارات: "+skills+"\nأسعى لتوظيف هذه المهارات في المجال المستهدف.")});
+el("career-export").onclick=()=>{const text=el("career-result").value;if(text.trim())download("cv-summary.txt",text,"text/plain;charset=utf-8")};
+let phrase=0;
+function showPhrase(reset=true){const ids=L.phraseIds(el("phrase-category").value);if(!ids.includes(phrase))phrase=ids[0];const [en,ar]=L.phrases[phrase];el("phrase-front").textContent=tr(en,ar);el("phrase-back").textContent=tr(ar,en);if(reset)el("phrase-back").hidden=true;el("phrase-learned").textContent=state.learned.includes(phrase)?tr("Mark for review","ضع للمراجعة"):tr("Mark learned","تم التعلم");el("phrase-progress").textContent=tr("Learned in category: ","تم تعلمها في الفئة: ")+ids.filter(i=>state.learned.includes(i)).length+"/"+ids.length+" · "+tr("Total: ","الإجمالي: ")+state.learned.length+"/"+L.phrases.length}
+el("phrase-category").onchange=()=>{phrase=L.phraseIds(el("phrase-category").value)[0];showPhrase()};
+el("phrase-flip").onclick=()=>{el("phrase-back").hidden=!el("phrase-back").hidden};
+el("phrase-next").onclick=()=>{const ids=L.phraseIds(el("phrase-category").value);phrase=ids[(ids.indexOf(phrase)+1)%ids.length];showPhrase()};
+el("phrase-learned").onclick=()=>{state.learned=state.learned.includes(phrase)?state.learned.filter(i=>i!==phrase):[...state.learned,phrase];save();showPhrase(false)};
+let trip=null;
+function showTrip(){if(!trip)return;el("travel-result").textContent=sar(trip.total);resultRows(el("travel-breakdown"),[[tr("Transport","النقل"),sar(trip.transport)],[tr("Accommodation","السكن"),sar(trip.lodging)],[tr("Other costs","تكاليف أخرى"),sar(trip.other)],[tr("Contingency","الاحتياطي"),sar(trip.contingency)],[tr("Estimated cost per traveler","التكلفة التقديرية لكل مسافر"),sar(trip.perPerson)]])}
+el("travel-form").addEventListener("submit",e=>{e.preventDefault();const m=id=>L.moneyInput(el(id).value);trip=L.travel(Number(el("travel-people").value),Number(el("travel-nights").value),m("travel-fare"),m("travel-room"),m("travel-other"),Number(el("travel-buffer").value));if(trip)showTrip();else{el("travel-result").textContent=tr("Check the values.","تحقق من القيم.");el("travel-breakdown").replaceChildren()}});
+function packingProgress(){el("packing-progress").textContent=tr("Packing complete: ","اكتمال الأمتعة: ")+new Set(state.packing).size+"/6"}
+const packing=[["Travel documents","وثائق السفر"],["Chargers","الشواحن"],["Clothing","الملابس"],["Toiletries","أدوات النظافة"],["Tickets and booking details","التذاكر والحجوزات"],["Emergency contacts","جهات اتصال الطوارئ"]];
+function checklist(){const list=el("travel-checklist");list.replaceChildren();packing.forEach(([en,ar],i)=>{const label=document.createElement("label"),box=document.createElement("input");box.type="checkbox";box.checked=state.packing.includes(i);box.onchange=()=>{state.packing=state.packing.filter(x=>x!==i);if(box.checked)state.packing.push(i);save();packingProgress()};label.append(box,document.createTextNode(tr(en,ar)));list.append(label)});packingProgress()}
+const baseWords={"Your smart living toolkit":"أدوات حياتك الذكية","Smart Shopping":"التسوق الذكي","Smart Deals":"العروض الذكية","My Savings":"مدخراتي","Smart Finance":"الميزانية الذكية","Plan your grocery basket":"خطط لسلة مشترياتك","Verified offers when available":"العروض المتاحة","Track actual savings":"سجّل مدخراتك","Monthly spending calculator":"حاسبة الإنفاق الشهري","Home":"الرئيسية","Price Watch":"متابعة الأسعار","Item":"المنتج","Store A (SAR)":"المتجر أ (ريال)","Store B (SAR)":"المتجر ب (ريال)","Add item":"إضافة منتج","Remove":"حذف","Description":"الوصف","Amount saved (SAR)":"المبلغ الموفر (ريال)","Record savings":"تسجيل التوفير","Monthly income (SAR)":"الدخل الشهري (ريال)","Monthly expenses (SAR)":"المصروفات الشهرية (ريال)","Calculate":"احسب","PLANNED MEMBERSHIP":"العضوية المخطط لها"};
+for(const n of document.querySelectorAll("h2,strong,small,nav a,button,th,label,.eyebrow")){if(n.dataset.en)continue;const t=n.textContent.trim();if(baseWords[t]){const child=[...n.childNodes].find(x=>x.nodeType===3&&x.textContent.trim()===t);if(child){const span=document.createElement("span");span.dataset.en=t;span.dataset.ar=baseWords[t];span.textContent=t;child.replaceWith(span)}}}
+function language(){document.documentElement.lang=state.lang;document.documentElement.dir=state.lang==="ar"?"rtl":"ltr";for(const n of document.querySelectorAll("[data-en][data-ar]"))n.textContent=state.lang==="ar"?n.dataset.ar:n.dataset.en;el("lang-toggle").textContent=tr("العربية","English");ksa();reminders();checklist();showPhrase();learningText();renderSkills();showBudget();showTrip();document.dispatchEvent(new Event("cyberneum:language"))}
+el("lang-toggle").onclick=()=>{state.lang=tr("ar","en");save();language()};
+el("clear-extra").onclick=()=>{if(confirm(tr("Clear reminders, learning statistics, language progress and packing data?","مسح التذكيرات وإحصاءات التعلم وتقدم اللغة وقائمة الأمتعة؟"))){state.reminders=[];state.packing=[];state.learning=T.normalizeStats(null);state.learned=[];showPhrase();el("career-result").value="";el("skill-form").reset();skillComparison=null;renderSkills();save();reminders();checklist();question()}};
+question();language();
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Offline shell unavailable",e));
+})();

@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Cyberneum Plus",
+  "short_name": "Cyberneum+",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#102e2b",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
