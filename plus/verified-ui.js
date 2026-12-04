@@ -47,7 +47,7 @@ function renderBasket(){
  out.append(plan,node("p",tr("Travel, delivery, time and stock limits are excluded. Confirm each price and quantity at source.","لا تشمل تكاليف التنقل والتوصيل والوقت وحدود التوفر. تحقق من السعر والكمية لدى المصدر.")));
 }
 el("vb-add").onclick=()=>{
- if(!fresh()||!query||basket.length>=100)return;
+ if(!fresh()||!query||basket.length||watches.some(x=>!x.paused)>=100)return;
  const matches=V.compare(feed,query,Date.now(),sourceOK).matches,qty=Number(el("vb-qty").value);
  if(!matches.length||!C.qtyOK(qty))return;
  if(basket.length&&(V.norm(query.region)!==V.norm(basket[0].region)||query.channel!==basket[0].channel)){basketNotice=tr("Use the same region and channel, or clear the basket first.","استخدم المنطقة وقناة البيع نفسها أو امسح السلة أولاً.");renderBasket();return}
@@ -58,7 +58,51 @@ el("vb-add").onclick=()=>{
 };
 el("vb-clear").onclick=()=>{if(confirm(tr("Clear the verified basket?","مسح السلة المعتمدة؟"))){basket=[];saveBasket();renderBasket()}};
 
-function render(){renderLookup();renderBasket()}
+
+const W=window.CyberneumWatch,watchKey="cyberneum.watchlist.v1";
+let watches=[],watchNotice="";
+try{watches=W.normalize(JSON.parse(localStorage.getItem(watchKey)||"[]"),V,C.STORES)}catch(e){watchNotice=tr("Watchlist storage unavailable.","تخزين قائمة المتابعة غير متاح.")}
+function saveWatch(){try{localStorage.setItem(watchKey,JSON.stringify(watches));watchNotice=""}catch(e){watchNotice=tr("Watchlist storage unavailable.","تخزين قائمة المتابعة غير متاح.")}}
+function renderWatch(){
+ const list=el("watch-results"),msg=el("watch-status");list.replaceChildren();
+ let count=0;
+ for(const x of watches){
+  const card=node("div"),title=node("strong",x.name),detail=node("small",x.gtin+" · "+x.pack+" · "+x.region+" · "+x.channel+" · "+(x.merchant||tr("Any retailer","أي متجر"))),target=node("small",tr("Target: ","الهدف: ")+money(x.target));card.append(title,detail,target);
+  if(x.paused)card.append(node("small",tr("Paused","متوقفة")));
+  else if(!fresh())card.append(node("small",tr("Current feed unavailable or refreshing.","العروض غير متاحة أو قيد التحديث.")));
+  else {
+   const result=W.evaluate(x,feed,V,Date.now(),sourceOK);
+   if(result.status==="target_met"){count++;const label=node("strong",tr("Target price reached","تحقق السعر المستهدف"));label.className="watch-hit";card.append(label)}
+   else card.append(node("small",result.status==="above_target"?tr("Above target","أعلى من الهدف"):tr("No eligible current offer","لا يوجد عرض حالي مؤهل")));
+   if(result.match){const m=result.match;card.append(node("strong",m.merchant+" · "+money(m.price_halalas)),node("small",tr("Checked: ","تم التحقق: ")+new Date(m.verified_at).toLocaleString(ar()?"ar-SA":"en-SA",{timeZone:"Asia/Riyadh"})));const link=node("a",tr("Verify at retailer","تحقق لدى المتجر"));link.href=m.source_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link)}
+   if(result.conflicts.length)card.append(node("small",tr("Conflicting offers excluded.","تم استبعاد العروض المتعارضة.")));
+  }
+  const actions=node("div");actions.className="watch-actions";
+  for(const [label,action] of [[x.paused?tr("Resume","استئناف"):tr("Pause","إيقاف"),()=>{x.paused=!x.paused;saveWatch();renderWatch();if(!x.paused&&!fresh())refresh()}],[tr("Edit","تعديل"),()=>{el("watch-name").value=x.name;el("watch-gtin").value=x.gtin;el("watch-pack").value=x.pack;el("watch-region").value=x.region;el("watch-channel").value=x.channel;el("watch-merchant").value=x.merchant;el("watch-target").value=(x.target/100).toFixed(2);el("watch-name").focus()}],[tr("Remove","حذف"),()=>{watches=watches.filter(v=>v!==x);saveWatch();renderWatch()}]]){
+   const btn=node("button",label);btn.type="button";btn.className="secondary";btn.onclick=action;actions.append(btn);
+  }
+  card.append(actions);list.append(card);
+ }
+ msg.textContent=(watchNotice?watchNotice+" ":"")+(watches.length?tr("Saved watches: ","المتابعات المحفوظة: ")+watches.length+(fresh()?" · "+tr("Targets reached: ","الأهداف المحققة: ")+count:" · "+tr("Awaiting current feed","بانتظار العروض الحالية")):tr("No products watched yet.","لا توجد منتجات متابعة بعد."));
+}
+el("watch-form").addEventListener("submit",e=>{
+ e.preventDefault();const amount=Number(el("watch-target").value),halalas=Math.round(amount*100);
+ if(!Number.isFinite(amount)||Math.abs(amount*100-halalas)>1e-6)return;
+ const proposed={name:el("watch-name").value.trim(),gtin:el("watch-gtin").value.trim(),pack:el("watch-pack").value.trim(),region:el("watch-region").value.trim(),channel:el("watch-channel").value,merchant:el("watch-merchant").value,target:halalas,paused:false};
+ const item=W.normalize([proposed],V,C.STORES)[0];if(!item){watchNotice=tr("Check the barcode, pack, region and target price.","تحقق من الباركود والعبوة والمنطقة والسعر المستهدف.");renderWatch();return}
+ const idx=watches.findIndex(x=>W.identity(x,V)===W.identity(item,V));
+ if(idx<0&&watches.length>=50){watchNotice=tr("Maximum 50 watches.","الحد الأقصى ٥٠ متابعة.");renderWatch();return}
+ if(idx>=0){item.paused=watches[idx].paused;watches[idx]=item}else watches.push(item);
+ saveWatch();e.target.reset();renderWatch();if(!fresh())refresh();
+});
+el("watch-use-query").onclick=()=>{
+ if(!query){watchNotice=tr("Perform a valid barcode search first.","نفذ بحثاً صالحاً بالباركود أولاً.");renderWatch();return}
+ const current=fresh()?V.compare(feed,query,Date.now(),sourceOK).matches[0]:null;
+ el("watch-name").value=current?current.title:"";el("watch-gtin").value=query.gtin;el("watch-pack").value=query.pack;el("watch-region").value=query.region;el("watch-channel").value=query.channel;el("watch-target").focus();
+};
+el("watch-clear").onclick=()=>{if(confirm(tr("Clear all product watches?","مسح جميع المتابعات؟"))){watches=[];saveWatch();renderWatch()}};
+
+function render(){renderLookup();renderBasket();renderWatch()}
 async function refresh(){
  const id=++request;status="loading";feed=[];registry=new Map();render();
  try{
@@ -82,8 +126,8 @@ el("verified-form").addEventListener("submit",e=>{
 for(const id of ["verified-gtin","verified-pack","verified-region","verified-channel"])el(id).addEventListener("input",()=>{query=null;render()});
 el("verified-refresh").addEventListener("click",refresh);
 document.addEventListener("cyberneum:language",render);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(query||basket.length))refresh()});
-setInterval(()=>{if(query||basket.length){if(Date.now()-loadedAt>300000&&status!=="loading")refresh();else render()}},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(query||basket.length||watches.some(x=>!x.paused)))refresh()});
+setInterval(()=>{if(query||basket.length||watches.some(x=>!x.paused)){if(Date.now()-loadedAt>300000&&status!=="loading")refresh();else render()}},30000);
 el("verified-lookup").addEventListener("toggle",()=>{if(el("verified-lookup").open&&status!=="ready")refresh()});
-render();if(basket.length)refresh();
+render();if(basket.length||watches.some(x=>!x.paused))refresh();
 })();
