@@ -26,3 +26,11 @@ https://www.paddle.com/help/start/account-verification/what-is-domain-verificati
 https://www.paddle.com/help/start/account-verification/what-is-business-verification
 https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid
 https://www.paddle.com/pricing
+
+## Sandbox checkout confirmed — 2026-12-04
+The owner provided a screenshot of Paddle's successful Test Mode checkout for Cyberneum Ltd, following the default payment link fix. USD 2.67 including VAT was shown before payment. This confirms the browser checkout path, not server-side transaction verification, payout approval or a renewal. No customer email, address or payment details are stored in this record.
+
+## Membership lifecycle prototype
+local-ai/membership_sandbox.py implements a private SQLite event ledger and entitlement projection. It verifies raw webhook signatures, deduplicates event IDs, orders subscription snapshots by occurred_at, and requires an independently verified operator binding of subscription, Paddle customer and authenticated user. It grants simulated access only when an active subscription has the configured one-unit USD price, a valid current billing period and a matching completed transaction covering that exact period. Cancellation, pause, past-due, expiry, conflicting snapshots and refund/dispute holds fail closed. Refund holds require manual reconciliation even for partial, historical or rejected adjustments; this intentionally conservative policy needs commercial review. No client callback, email or custom_data is trusted for account ownership. This is an isolated prototype, not a deployed webhook endpoint, production entitlement writer or authentication service. Actual payment amount/discount/refund reconciliation via server-side API, transactional account-to-checkout binding, notification delivery, customer portal, durable hosted DB, monitoring and retention still required. Do not migrate current sandbox purchase to a live account or enable production access.
+
+Provider references: https://developer.paddle.com/build/subscriptions/provision-access-webhooks/ ; https://developer.paddle.com/webhooks/transactions/transaction-completed/ ; https://developer.paddle.com/webhooks/adjustments/adjustment-created/ .
