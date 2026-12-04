@@ -60,9 +60,10 @@ el("vb-clear").onclick=()=>{if(confirm(tr("Clear the verified basket?","مسح �
 
 
 const W=window.CyberneumWatch,watchKey="cyberneum.watchlist.v1";
-let watches=[],watchNotice="";
+let watches=[],watchNotice="",editingKey=null;
 try{watches=W.normalize(JSON.parse(localStorage.getItem(watchKey)||"[]"),V,C.STORES)}catch(e){watchNotice=tr("Watchlist storage unavailable.","تخزين قائمة المتابعة غير متاح.")}
 function saveWatch(){try{localStorage.setItem(watchKey,JSON.stringify(watches));watchNotice=""}catch(e){watchNotice=tr("Watchlist storage unavailable.","تخزين قائمة المتابعة غير متاح.")}}
+function resetWatchEditor(){editingKey=null;el("watch-form").reset();el("watch-cancel-edit").hidden=true}
 function renderWatch(){
  const list=el("watch-results"),msg=el("watch-status");list.replaceChildren();
  let count=0;
@@ -78,7 +79,7 @@ function renderWatch(){
    if(result.conflicts.length)card.append(node("small",tr("Conflicting offers excluded.","تم استبعاد العروض المتعارضة.")));
   }
   const actions=node("div");actions.className="watch-actions";
-  for(const [label,action] of [[x.paused?tr("Resume","استئناف"):tr("Pause","إيقاف"),()=>{x.paused=!x.paused;saveWatch();renderWatch();if(!x.paused&&!fresh())refresh()}],[tr("Edit","تعديل"),()=>{el("watch-name").value=x.name;el("watch-gtin").value=x.gtin;el("watch-pack").value=x.pack;el("watch-region").value=x.region;el("watch-channel").value=x.channel;el("watch-merchant").value=x.merchant;el("watch-target").value=(x.target/100).toFixed(2);el("watch-name").focus()}],[tr("Remove","حذف"),()=>{watches=watches.filter(v=>v!==x);saveWatch();renderWatch()}]]){
+  for(const [label,action] of [[x.paused?tr("Resume","استئناف"):tr("Pause","إيقاف"),()=>{x.paused=!x.paused;saveWatch();renderWatch();if(!x.paused&&!fresh())refresh()}],[tr("Edit","تعديل"),()=>{editingKey=W.identity(x,V);el("watch-cancel-edit").hidden=false;el("watch-name").value=x.name;el("watch-gtin").value=x.gtin;el("watch-pack").value=x.pack;el("watch-region").value=x.region;el("watch-channel").value=x.channel;el("watch-merchant").value=x.merchant;el("watch-target").value=(x.target/100).toFixed(2);el("watch-name").focus()}],[tr("Remove","حذف"),()=>{if(editingKey===W.identity(x,V))resetWatchEditor();watches=watches.filter(v=>v!==x);saveWatch();renderWatch()}]]){
    const btn=node("button",label);btn.type="button";btn.className="secondary";btn.onclick=action;actions.append(btn);
   }
   card.append(actions);list.append(card);
@@ -90,17 +91,20 @@ el("watch-form").addEventListener("submit",e=>{
  if(!Number.isFinite(amount)||Math.abs(amount*100-halalas)>1e-6)return;
  const proposed={name:el("watch-name").value.trim(),gtin:el("watch-gtin").value.trim(),pack:el("watch-pack").value.trim(),region:el("watch-region").value.trim(),channel:el("watch-channel").value,merchant:el("watch-merchant").value,target:halalas,paused:false};
  const item=W.normalize([proposed],V,C.STORES)[0];if(!item){watchNotice=tr("Check the barcode, pack, region and target price.","تحقق من الباركود والعبوة والمنطقة والسعر المستهدف.");renderWatch();return}
- const idx=watches.findIndex(x=>W.identity(x,V)===W.identity(item,V));
+ const matching=watches.findIndex(x=>W.identity(x,V)===W.identity(item,V));
+ const idx=editingKey===null?matching:watches.findIndex(x=>W.identity(x,V)===editingKey);
+ if(editingKey!==null&&(idx<0||matching>=0&&matching!==idx)){watchNotice=tr("This watch already exists or was removed.","هذه المتابعة موجودة أو تم حذفها.");renderWatch();return}
  if(idx<0&&watches.length>=50){watchNotice=tr("Maximum 50 watches.","الحد الأقصى ٥٠ متابعة.");renderWatch();return}
  if(idx>=0){item.paused=watches[idx].paused;watches[idx]=item}else watches.push(item);
- saveWatch();e.target.reset();renderWatch();if(!fresh())refresh();
+ saveWatch();resetWatchEditor();renderWatch();if(!fresh())refresh();
 });
+el("watch-cancel-edit").onclick=()=>{resetWatchEditor();watchNotice="";renderWatch()};
 el("watch-use-query").onclick=()=>{
  if(!query){watchNotice=tr("Perform a valid barcode search first.","نفذ بحثاً صالحاً بالباركود أولاً.");renderWatch();return}
  const current=fresh()?V.compare(feed,query,Date.now(),sourceOK).matches[0]:null;
  el("watch-name").value=current?current.title:"";el("watch-gtin").value=query.gtin;el("watch-pack").value=query.pack;el("watch-region").value=query.region;el("watch-channel").value=query.channel;el("watch-target").focus();
 };
-el("watch-clear").onclick=()=>{if(confirm(tr("Clear all product watches?","مسح جميع المتابعات؟"))){watches=[];saveWatch();renderWatch()}};
+el("watch-clear").onclick=()=>{if(confirm(tr("Clear all product watches?","مسح جميع المتابعات؟"))){watches=[];resetWatchEditor();saveWatch();renderWatch()}};
 
 function render(){renderLookup();renderBasket();renderWatch()}
 async function refresh(){
