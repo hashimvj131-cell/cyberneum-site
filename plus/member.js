@@ -17,7 +17,7 @@ async function login(create){
  const email=el("member-email").value.trim(),password=el("member-password").value;
  if(!el("member-auth").reportValidity())return;
  try{
- const data=await request(create?"/auth/v1/signup":"/auth/v1/token?grant_type=password",{email,password});
+ const data=await request(create?"/auth/v1/signup?redirect_to="+encodeURIComponent(location.origin+location.pathname):"/auth/v1/token?grant_type=password",{email,password});
  if(typeof data.access_token!=="string"){message.textContent="Check your email for account verification, then sign in.";return}
  session=data.access_token;el("member-auth").hidden=true;el("member-account").hidden=false;message.textContent="Signed in to sandbox.";await status();
  }finally{el("member-password").value=""}
@@ -59,7 +59,7 @@ el("member-checkout").onclick=()=>guard(async()=>{
  await paddle();Paddle.Checkout.open({transactionId:result.transaction_id,settings:{displayMode:"overlay"}});
 });
 el("member-portal").onclick=()=>guard(async()=>{const {url}=await action("portal");const parsed=new URL(url);if(parsed.protocol!=="https:"||!["customer-portal.paddle.com","sandbox-customer-portal.paddle.com"].includes(parsed.hostname))throw Error("Invalid portal URL");location.assign(parsed.href)});
-const cloud=(name,data={})=>request("/rest/v1/rpc/billing_sandbox_savings_"+name,data,true);
+const cloud=(name,data={})=>request("/functions/v1/billing?action=savings_"+name,data,true);
 function showSavings(rows){
  const out=el("cloud-result");out.replaceChildren();if(!Array.isArray(rows)||!rows.length){out.textContent="No saved monthly totals.";return}
  const dl=document.createElement("dl");for(const row of rows){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=row.month;dd.textContent="Target SAR "+(Number(row.target_halalas)/100).toFixed(2)+" · Saved SAR "+(Number(row.saved_halalas)/100).toFixed(2);dl.append(dt,dd)}out.append(dl);
