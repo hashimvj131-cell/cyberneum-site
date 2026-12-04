@@ -11,7 +11,10 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   if(url===root+"/auth/v1/user")return Response.json(verified?{id:uid,email_confirmed_at:"2026-12-04"}:{id:uid});
   if(url.endsWith("/billing_sandbox_enqueue")){stored.push(JSON.parse(options.body).p_event);return Response.json(true)}
   if(url.endsWith("/billing_sandbox_claim"))return Response.json([]);
-  if(url.endsWith("/billing_sandbox_my_status"))return Response.json([{access:false,reason:"no_order",valid_until:null}]);
+  if(url.endsWith("/billing_sandbox_account_status")){assert.equal(JSON.parse(options.body).p_user,uid);return Response.json([{access:false,reason:"no_order",valid_until:null}]);}
+  if(url.endsWith("/billing_sandbox_account_savings_save")){assert.equal(JSON.parse(options.body).p_user,uid);return new Response(null,{status:204})}
+  if(url.endsWith("/billing_sandbox_account_savings_read"))return Response.json([]);
+  if(url.endsWith("/billing_sandbox_account_savings_delete"))return new Response(null,{status:204});
   if(url.endsWith("/billing_sandbox_admin_summary"))return Response.json([{total_orders:0}]);
   throw Error("Unexpected mock request: "+url);
  };
@@ -29,6 +32,11 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
  assert.equal((await send("webhook",{"Paddle-Signature":"ts="+ts+";h1="+sig},raw)).status,200);
  assert.equal(stored.length,1);assert.deepEqual(stored[0].data,{id:"txn_"+"b".repeat(26)});
  assert.equal((await send("drain")).status,401);assert.deepEqual(await (await send("drain",{Authorization:"Bearer "+worker})).json(),{status:"empty"});
- assert.ok(calls.some(x=>x[0].endsWith("/billing_sandbox_my_status")&&x[2]==="Bearer test"));
+ assert.ok(calls.some(x=>x[0].endsWith("/billing_sandbox_account_status")&&x[2]==="Bearer fixture-service"));
+ assert.equal((await send("savings_save",{Origin:origin,Authorization:"Bearer test"},JSON.stringify({p_user:"attacker",p_month:"2026-12-01",p_target:100,p_saved:50}))).status,200);
+ assert.equal((await send("savings_save",{Origin:origin,Authorization:"Bearer test"},JSON.stringify({p_month:"bad",p_target:100,p_saved:50}))).status,400);
+ assert.equal((await send("savings_delete",{Origin:origin,Authorization:"Bearer test"})).status,200);
+ delete env.PADDLE_SANDBOX_API_KEY;new Function("Deno","fetch","crypto","checkout","reconcile","portal","validId","EdgeRuntime",source)(Deno,mockFetch,webcrypto,core.checkout,core.reconcile,core.portal,core.validId,undefined);
+ assert.equal((await send("status",{Origin:origin,Authorization:"Bearer test"})).status,200);assert.equal((await send("checkout",{Origin:origin,Authorization:"Bearer test"})).status,503);
  console.log("PASS hosted billing HTTP handler: verified login, origin, signed minimal inbox, worker auth and no client entitlement write");
 })().catch(e=>{console.error(e);process.exitCode=1});
