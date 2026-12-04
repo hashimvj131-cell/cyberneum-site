@@ -103,12 +103,12 @@ def discover(page,base,hosts):
     return sorted(links)[:100]
 def collect(source,hosts,permission,robots,previous,now,fetch_fn=fetch,robots_fn=robot_check,sleep=time.sleep):
     merchant=source["merchant"]; result={"merchant":merchant,"checked_at":now.isoformat(),"pages":[],"candidates":[],"flyer_links":[]}
-    if not permission or permission.get("allow_collection") is not True or not permission.get("authorization_ref"):
+    if not isinstance(permission,dict) or permission.get("allow_collection") is not True or not permission.get("authorization_ref"):
         result.update(status="permission_pending",reason="Collection authorization or terms review not recorded; official links remain available")
         return result
     region=permission.get("region")
     if not isinstance(region,str) or not region.strip(): region="Unspecified — not comparable"
-    urls=source["urls"][:5]
+    urls=list(dict.fromkeys(source["urls"]))[:5]
     if previous and previous.get("retry_after"):
         try:
             if datetime.fromisoformat(previous["retry_after"])>now:
@@ -121,6 +121,11 @@ def collect(source,hosts,permission,robots,previous,now,fetch_fn=fetch,robots_fn
             delay=robots_fn(url,hosts,robots); sleep(delay)
             html=fetch_fn(url,hosts); p=Page(); p.feed(html)
             links=discover(p,url,hosts); result["flyer_links"].extend(links)
+            # Bounded same-host catalogue discovery; PDFs are recorded, not downloaded.
+            for child in links:
+                if len(urls)>=5: break
+                if child not in urls and not urlsplit(child).path.lower().endswith(".pdf"):
+                    urls.append(child)
             rows=extract_products(p.docs,merchant,url,hosts,region,now.isoformat())
             for row in rows:
                 k=(row["source_url"],row["title"],row["price_halalas"],row["region"])
