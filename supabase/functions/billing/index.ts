@@ -76,6 +76,7 @@ Deno.serve(async req=>{
    if(action==="status")return reply(200,(await rpc("billing_sandbox_my_status",{},token))[0]);
    if(action==="checkout")return reply(200,await checkout(api,user.id));
    if(action==="portal")return reply(200,await portal(api,user.id));
+   if(action==="health"){if(!admin.has(user.id))return reply(403,{error:"Admin only"});return reply(200,(await rpc("billing_sandbox_health",{}))[0])}
    if(action==="admin"){if(!admin.has(user.id))return reply(403,{error:"Admin only"});return reply(200,(await rpc("billing_sandbox_admin_summary",{}))[0])}
    return reply(404,{error:"Unknown action"});
  }catch{return reply(503,{error:"Sandbox operation needs review or retry"})}
