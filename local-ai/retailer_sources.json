@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "interval_hours": 6,
+  "sources": [
+    {
+      "merchant": "Nesto",
+      "urls": [
+        "https://nestooffers.com/"
+      ],
+      "mode": "flyer"
+    },
+    {
+      "merchant": "Panda",
+      "urls": [
+        "https://panda.sa/ar/c/top-deals-854"
+      ],
+      "mode": "catalogue"
+    },
+    {
+      "merchant": "LuLu",
+      "urls": [
+        "https://gcc.luluhypermarket.com/en-sa/deals/",
+        "https://gcc.luluhypermarket.com/en-sa/offer/top-deals-sa/"
+      ],
+      "mode": "catalogue",
+      "permission_required": true
+    },
+    {
+      "merchant": "Tamimi",
+      "urls": [
+        "https://www.tamimimarkets.com/tag/Weekly%20offers"
+      ],
+      "mode": "catalogue"
+    },
+    {
+      "merchant": "Al Othaim",
+      "urls": [
+        "https://www.othaimmarkets.com/ar/offers",
+        "https://www.othaimmarkets.com/ar/offers/weekly-promotions"
+      ],
+      "mode": "flyer"
+    },
+    {
+      "merchant": "BinDawood",
+      "urls": [
+        "https://www.bindawood.sa/"
+      ],
+      "mode": "catalogue"
+    },
+    {
+      "merchant": "Danube",
+      "urls": [
+        "https://www.danube.sa/"
+      ],
+      "mode": "catalogue"
+    },
+    {
+      "merchant": "Farm Superstores",
+      "urls": [
+        "https://www.farm.com.sa/en/Offers_Categories",
+        "https://www.farm.com.sa/en/Offers_Regions/2"
+      ],
+      "mode": "flyer"
+    }
+  ]
+}
