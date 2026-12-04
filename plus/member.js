@@ -55,7 +55,7 @@ async function paddle(){
  Paddle.Environment.set("sandbox");Paddle.Initialize({token:c.paddleClientToken,eventCallback:e=>{if(e.name==="checkout.completed"){message.textContent="Test checkout completed. Access requires verified server reconciliation.";guard(status)}}});paddleReady=true;
 }
 el("member-checkout").onclick=()=>guard(async()=>{
- if(!confirm("Open a sandbox checkout? No real card or payment details."))return;
+ message.textContent="Opening sandbox checkout…";
  const result=await action("checkout");
  if(result.status==="already_bound"){message.textContent="Subscription already linked; use Manage subscription.";return}
  if(!/^txn_[a-z0-9]{26}$/.test(result.transaction_id))throw Error("Invalid checkout response");
