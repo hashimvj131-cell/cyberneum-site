@@ -1,5 +1,5 @@
 // @ts-nocheck
-import {checkout,reconcile,portal} from "./core.mjs";
+import {checkout,reconcile,portal,validId} from "./core.mjs";
 const env=k=>Deno.env.get(k)||"";
 const root=env("SUPABASE_URL"),anon=env("SUPABASE_ANON_KEY"),service=env("SUPABASE_SERVICE_ROLE_KEY"),key=env("PADDLE_SANDBOX_API_KEY"),secret=env("PADDLE_SANDBOX_WEBHOOK_SECRET");
 const allowed=env("CYBERNEUM_SANDBOX_ORIGIN"),admin=new Set(env("CYBERNEUM_ADMIN_UUIDS").split(",").filter(Boolean));
@@ -41,6 +41,18 @@ async function bounded(req){
  const parts=[];let len=0;try{while(true){const {done,value}=await reader.read();if(done)break;len+=value.length;if(len>1048576){await reader.cancel();throw Error("Body too large")}parts.push(value)}}finally{reader.releaseLock()}
  const b=new Uint8Array(len);let i=0;for(const p of parts){b.set(p,i);i+=p.length}return b;
 }
+function minimalEvent(e){
+ if(!validId(e?.event_id,"evt")||typeof e.event_type!=="string"||e.event_type.length>100||typeof e.occurred_at!=="string"||!Number.isFinite(Date.parse(e.occurred_at))||!e.data||typeof e.data!=="object")throw Error("Invalid event");
+ const data={};for(const k of ["id","subscription_id","action","status"]){const v=e.data[k];if(typeof v==="string"&&v.length<=100)data[k]=v}
+ return {event_id:e.event_id,event_type:e.event_type,occurred_at:e.occurred_at,data};
+}
+async function drainOne(){
+ const rows=await rpc("billing_sandbox_claim",{}),item=rows[0];if(!item)return {status:"empty"};
+ let status="retry",ok=false;
+ try{const result=await reconcile(api,item.event);status=result.status;ok=true}catch{status="retry"}
+ await rpc("billing_sandbox_finish_event",{p_event:item.event.event_id,p_lease:item.lease_token,p_ok:ok,p_result:status});
+ return {status};
+}
 Deno.serve(async req=>{
  const origin=req.headers.get("origin"),cors=origin===allowed?{"Access-Control-Allow-Origin":allowed,"Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"}:{};
  const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...cors}});
@@ -49,8 +61,12 @@ Deno.serve(async req=>{
  if(req.method!=="POST")return reply(405,{error:"POST only"});
  const action=new URL(req.url).searchParams.get("action");
  if(action==="webhook"){
-   let event;try{event=await signed(await bounded(req),req.headers.get("Paddle-Signature"))}catch{return reply(400,{error:"Invalid webhook"})}
-   try{return reply(200,await reconcile(api,event))}catch{return reply(503,{error:"Reconciliation retry required"})}
+   let event;try{event=minimalEvent(await signed(await bounded(req),req.headers.get("Paddle-Signature")))}catch{return reply(400,{error:"Invalid webhook"})}
+   try{await rpc("billing_sandbox_enqueue",{p_event:event});if(typeof EdgeRuntime!=="undefined")EdgeRuntime.waitUntil(drainOne().catch(()=>{}));return reply(200,{status:"queued"})}catch{return reply(503,{error:"Notification storage unavailable"})}
+ }
+ if(action==="drain"){
+   if(!env("CYBERNEUM_WORKER_SECRET")||req.headers.get("authorization")!=="Bearer "+env("CYBERNEUM_WORKER_SECRET"))return reply(401,{error:"Worker only"});
+   try{return reply(200,await drainOne())}catch{return reply(503,{error:"Retry later"})}
  }
  if(origin!==allowed)return reply(403,{error:"Forbidden"});
  const auth=req.headers.get("authorization");if(!auth||!/^Bearer [A-Za-z0-9._-]+$/.test(auth))return reply(401,{error:"Sign in required"});
