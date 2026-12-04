@@ -12,7 +12,7 @@ async function verify(){
  vm.runInNewContext(source,{URL,caches,fetch:async req=>{network.push(req.url);return "network"},self:{registration:{scope},clients:{claim:async()=>{claimed=true}},addEventListener:(name,fn)=>handlers[name]=fn}});
  async function lifecycle(name){let pending;handlers[name]({waitUntil:p=>pending=p});await pending}
  async function request(url,mode="cors",method="GET"){let pending;handlers.fetch({request:{url,mode,method},respondWith:p=>pending=p});return pending?await pending:undefined}
- await lifecycle("install");assert.deepEqual([...added].sort(),["./index.html","./plus.css","./plus.js","./apps.js","./tools-core.js","./life-core.js","./optimizer-core.js","./optimizer-ui.js","./verified-core.js","./verified-basket.js","./watchlist-core.js","./verified-ui.js","./manifest.webmanifest","./icon.svg"].sort());assert.ok(!added.includes("./offers.json"));
+ await lifecycle("install");assert.deepEqual([...added].sort(),["./index.html","./plus.css","./plus.js","./apps.js","./tools-core.js","./life-core.js","./optimizer-core.js","./optimizer-ui.js","./verified-core.js","./verified-basket.js","./watchlist-core.js","./verified-ui.js","./local-assistant.js","./manifest.webmanifest","./icon.svg"].sort());assert.ok(!added.includes("./offers.json"));
  await lifecycle("activate");assert.deepEqual(deleted,[old]);assert.ok(claimed);
  assert.equal(await request(scope,"navigate"),"cached:./index.html");
  assert.equal(await request(scope+"index.html?utm_source=test","navigate"),"cached:./index.html");
@@ -26,6 +26,7 @@ async function verify(){
  assert.equal(await request(scope+"retailers.json"),undefined);
  assert.equal(await request(scope+"verified-core.js"),"cached:./verified-core.js");
  assert.equal(await request(scope+"verified-ui.js"),"cached:./verified-ui.js");
+ assert.equal(await request(scope+"local-assistant.js"),"cached:./local-assistant.js");
  assert.equal(await request(scope+"watchlist-core.js"),"cached:./watchlist-core.js");
  assert.equal(await request(scope+"verified-basket.js"),"cached:./verified-basket.js");
  assert.equal(await request(scope+"api/account"),undefined);
