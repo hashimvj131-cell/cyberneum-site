@@ -20,10 +20,10 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright");
    if(u.pathname==="/auth/v1/logout")return reply({});
    if(req.headers().authorization!=="Bearer fixture-token")return reply({},401);
    if(u.pathname==="/functions/v1/billing"){const action=u.searchParams.get("action");if(action==="status")return reply({access:active,reason:active?"sandbox_paid_period":"expired"});if(action==="health")return reply({pending:2,exhausted:0})}
-   if(u.pathname.endsWith("_delete")){rows=[];deleted=true;return reply(null)}
+   if(u.searchParams.get("action")==="savings_delete"){rows=[];deleted=true;return reply(null)}
    if(!active)return reply({},403);
-   if(u.pathname.endsWith("_save")){const v=req.postDataJSON();rows=[{month:v.p_month,target_halalas:v.p_target,saved_halalas:v.p_saved}];return reply(null)}
-   if(u.pathname.endsWith("_read"))return reply(rows);
+   if(u.searchParams.get("action")==="savings_save"){const v=req.postDataJSON();rows=[{month:v.p_month,target_halalas:v.p_target,saved_halalas:v.p_saved}];return reply(null)}
+   if(u.searchParams.get("action")==="savings_read")return reply(rows);
    return reply({},404);
  });
  await page.reload();
