@@ -5,7 +5,7 @@ const STORES=["LuLu","Nesto","Panda","Tamimi","Al Othaim","BinDawood","Danube","
 const priceOK=x=>Number.isSafeInteger(x)&&x>=0&&x<=10000000;
 const qtyOK=x=>Number.isInteger(x)&&x>=1&&x<=100;
 function normalize(raw){
- const items=Array.isArray(raw?.items)?raw.items.filter(x=>x&&typeof x.name==="string"&&x.name.trim()&&x.name.length<=100&&qtyOK(x.qty)&&Array.isArray(x.prices)&&x.prices.length===8&&x.prices.every(p=>p===null||priceOK(p))).slice(0,100).map(x=>({name:x.name,qty:x.qty,prices:x.prices.slice()})):[];
+ const items=Array.isArray(raw?.items)?raw.items.filter(x=>x&&typeof x.name==="string"&&x.name.trim()&&x.name.length<=160&&qtyOK(x.qty)&&Array.isArray(x.prices)&&x.prices.length===8&&x.prices.every(p=>p===null||priceOK(p))).slice(0,100).map(x=>({name:x.name,qty:x.qty,prices:x.prices.slice()})):[];
  const costs=Array.isArray(raw?.costs)&&raw.costs.length===8&&raw.costs.every(priceOK)?raw.costs.slice():Array(8).fill(0);
  return {items,costs};
 }
