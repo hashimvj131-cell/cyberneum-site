@@ -22,3 +22,17 @@ const fresh=new Function(body+";return offerFresh;")();
 const freshnessCases=[["boundary",{"verified_at":"2026-12-03T09:00:00Z","expires_at":"2026-12-05T09:00:00Z","channel":"online"},true],["online stale",{"verified_at":"2026-12-03T08:59:59Z","expires_at":"2026-12-05T09:00:00Z","channel":"online"},false],["both stale",{"verified_at":"2026-12-03T08:59:59Z","expires_at":"2026-12-05T09:00:00Z","channel":"both"},false],["in store fresh",{"verified_at":"2026-12-02T09:00:00Z","expires_at":"2026-12-05T09:00:00Z","channel":"in_store"},true],["expired",{"verified_at":"2026-12-03T09:00:00Z","expires_at":"2026-12-04T09:00:00Z","channel":"online"},false],["future",{"verified_at":"2026-12-04T09:00:01Z","expires_at":"2026-12-05T09:00:00Z","channel":"online"},false],["no timezone",{"verified_at":"2026-12-03T09:00:00","expires_at":"2026-12-05T09:00:00Z","channel":"online"},false],["invalid",{"verified_at":"2026-12-03T09:00:00Z","expires_at":"invalidZ","channel":"online"},false],["offset",{"verified_at":"2026-12-03T12:00:00+03:00","expires_at":"2026-12-05T09:00:00Z","channel":"online"},true]];
 for(const [name,x,expected] of freshnessCases){assert.equal(fresh(x,Date.parse("2026-12-04T09:00:00Z")),expected,name);console.log("PASS freshness",name)}
 console.log("Static and unit checks complete; browser and deployment not exercised.");
+
+const shoppingCore=base.slice(base.indexOf("const retailers="),base.indexOf("let state="));
+const shopping=new Function(shoppingCore+";return {normalizeShopping,validPair,basketTotals}")();
+const milk={name:"Milk",a:800,b:700},rice={name:"Rice",a:3200,b:3600};
+assert.ok(shopping.validPair(["LuLu","Nesto"]));
+assert.ok(!shopping.validPair(["Panda","Panda"]));
+assert.ok(!shopping.validPair(["Unknown","Nesto"]));
+const old=shopping.normalizeShopping({basket:[milk],savings:[{name:"Saved",amount:100}]});
+assert.equal(old.basket.length,0);assert.equal(old.legacy.length,1);assert.equal(old.savings.length,1);
+assert.equal(shopping.normalizeShopping({pair:["Panda","Tamimi"],basket:[milk]}).basket.length,1);
+assert.equal(shopping.normalizeShopping({pair:["Panda","Panda"],basket:[milk]}).legacy.length,1);
+assert.deepEqual(shopping.basketTotals([milk,rice]),{a:4000,b:4300,m:3900});
+assert.ok(html.includes("Caution: Travel expenses excluded"));
+console.log("PASS named retailer basket, legacy migration and travel caution checks");
