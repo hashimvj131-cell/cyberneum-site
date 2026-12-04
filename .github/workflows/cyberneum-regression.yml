@@ -41,3 +41,31 @@ jobs:
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8095/plus/ >/dev/null && break; sleep 1; done
           node tests/browser-smoke.cjs
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci_disposable_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify sandbox billing and row-level security in PostgreSQL
+        env:
+          PGPASSWORD: ci_disposable_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/ci_auth_fixture.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/schema.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/verify_security.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/billing_sandbox.sql
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f backend/verify_billing_sandbox.sql
