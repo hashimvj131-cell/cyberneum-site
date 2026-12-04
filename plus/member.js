@@ -6,6 +6,9 @@ let session=null,busy=false,paddleReady=false;
 el("member-auth").hidden=false;message.textContent="Sign in or create a sandbox member account.";
 async function request(path,body,auth=false,method="POST"){
  const response=await fetch(c.supabaseUrl+path,{method,headers:{"Content-Type":"application/json",apikey:c.anonKey,...(auth?{Authorization:"Bearer "+session}:{})},body:JSON.stringify(body),cache:"no-store",redirect:"error"});
+ if(!response.ok&&path.startsWith("/auth/v1/token")&&response.status===400)throw Error("Email or password is incorrect, or the email is not confirmed yet. Use \u201cSend password reset email\u201d if needed.");
+ if(!response.ok&&path.startsWith("/auth/v1/signup")&&[400,422].includes(response.status))throw Error("That email may already have an account. Try signing in or resetting the password.");
+ if(!response.ok&&response.status===429)throw Error("Too many attempts. Wait a few minutes and try again.");
  if(!response.ok)throw Error(response.status===403?"Active membership or authorized access required.":response.status===401?"Please sign in with a verified account.":"Request needs review. Try refreshing or signing in again.");
  const text=await response.text();return text?JSON.parse(text):null;
 }
