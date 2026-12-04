@@ -9,10 +9,10 @@ import video_runner as vr
 ROOT=Path(__file__).resolve().parent
 WORK=vr.WORK.resolve()
 SCENES=[
-("Shop smarter.","Meet Cyberneum Plus, a smarter way to plan your everyday shopping.",None),
-("Compare your basket.","Compare prices you find and plan your grocery basket.","Editorial photo of a grocery basket beside a blank checklist, teal studio background, no text, no logos"),
-("Track your savings.","Record your savings and keep track of your monthly spending.","Editorial photo of a calculator, grocery bags and blank notebook on a neutral table, no readable text, no logos"),
-("Discover Cyberneum Plus.","Explore the Cyberneum Plus concept at Cyberneum dot space.","Premium editorial photo of a kitchen counter with fresh groceries, warm light, teal accents, no text, no logos")]
+("Shop smarter.","Shopping for your family? Make every riyal count.",None),
+("Compare your basket.","Compare the prices you find, before you head to the store.","Editorial photo of a grocery basket beside a blank checklist, teal studio background, no text, no logos"),
+("Track your savings.","See what you save, and stay on top of your monthly budget.","Editorial photo of a calculator, grocery bags and blank notebook on a neutral table, no readable text, no logos"),
+("Discover Cyberneum Plus.","Discover what we are building at Cyberneum dot space.","Premium editorial photo of a kitchen counter with fresh groceries, warm light, teal accents, no text, no logos")]
 def run(cmd,folder,log,env=None,timeout=600):
     with log.open("a",encoding="utf-8") as f:
         f.write("\n"+repr([str(x) for x in cmd])+"\n"); f.flush()
@@ -55,23 +55,16 @@ def make_image(prompt,folder,ident,i,job,save):
                 return target
         time.sleep(3)
     raise TimeoutError("Image render unconfirmed. Inspect prompt ID before retry.")
-def speak(text,wav,folder,log):
-    script=r"""
-$ErrorActionPreference='Stop'
-Add-Type -AssemblyName System.Speech
-$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
-try {
-    $v = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.TwoLetterISOLanguageName -eq 'en' } | Select-Object -First 1
-    if (!$v) { throw 'No enabled English desktop voice installed' }
-    $s.SelectVoice($v.VoiceInfo.Name)
-    $s.SetOutputToWaveFile($env:CYBER_WAV)
-    $s.Speak($env:CYBER_TEXT)
-    $s.SetOutputToNull()
-} finally { $s.Dispose() }
-"""
-    env=os.environ.copy(); env.update(CYBER_TEXT=text,CYBER_WAV=str(wav))
-    run(["powershell.exe","-NoProfile","-NonInteractive","-Command",script],folder,log,env,120)
-    if not wav.is_file() or duration(wav)<=0: raise RuntimeError("Narration WAV missing")
+def narrate_all(folder,log):
+    voice_python=Path(os.environ.get("CYBERNEUM_VOICE_PYTHON",str(WORK/"voice_env"/"Scripts"/"python.exe")))
+    if not voice_python.is_file():
+        raise RuntimeError("Neural voice environment missing. Run run-natural-promo.ps1.")
+    env=os.environ.copy()
+    env.setdefault("HF_HOME",str(WORK/"voice_cache"))
+    run([voice_python,ROOT/"neural_voice.py",folder/"storyboard.json"],folder,log,env,1800)
+    for i in range(1,len(SCENES)+1):
+        wav=folder/f"voice_{i}.wav"
+        if not wav.is_file() or duration(wav)<=0: raise RuntimeError("Neural narration WAV missing")
 def font(size,bold=False):
     return ImageFont.truetype(str(Path(os.environ.get("WINDIR",r"C:\Windows"))/"Fonts"/("segoeuib.ttf" if bold else "segoeui.ttf")),size)
 def wrap(draw,text,f,width):
@@ -119,13 +112,16 @@ def main():
         def save(status):
             job.update(status=status,updated=time.time()); vr.dump(folder/"job.json",job); print(status,flush=True)
         save("preflight")
-        for exe in ("ffmpeg","ffprobe","powershell.exe"):
+        for exe in ("ffmpeg","ffprobe"):
             if not shutil.which(exe): raise RuntimeError(exe+" required")
         clip=previous_clip()
         vr.dump(folder/"storyboard.json",[{"headline":h,"narration":t,"prompt":q} for h,t,q in SCENES])
+        save("neural_narration")
+        narrate_all(folder,log)
+        job["voice"]=json.loads((folder/"voice_settings.json").read_text(encoding="utf-8"))
         lengths=[]
         for i,(h,t,q) in enumerate(SCENES,1):
-            save(f"narrating_scene_{i}"); wav=folder/f"voice_{i}.wav"; speak(t,wav,folder,log)
+            wav=folder/f"voice_{i}.wav"
             lengths.append(max(4.5,math.ceil((duration(wav)+0.45)*24)/24)); overlay(folder/f"overlay_{i}.png",h,t,i)
         stills=[]
         if args.reuse_images:
