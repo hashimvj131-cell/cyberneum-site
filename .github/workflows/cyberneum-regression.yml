@@ -41,6 +41,7 @@ jobs:
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8095/plus/ >/dev/null && break; sleep 1; done
           node tests/browser-smoke.cjs
+          node tests/browser-member.cjs
   database:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
