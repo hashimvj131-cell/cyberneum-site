@@ -3,12 +3,12 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright");
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
- const page=await browser.newPage({acceptDownloads:true});
+ const page=await browser.newPage({acceptDownloads:true,serviceWorkers:"block"});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  const gtin="4006381333931",now=Date.now(),stamp=new Date(now-60000).toISOString(),expiry=new Date(now+3600000).toISOString();
  const fixture={status:"approved",is_sample:false,comparison_eligible:true,currency:"SAR",gtin,pack_size:"1 L",region:"Dammam",channel:"in_store",conditions:"none",title:"CI fixture milk",merchant:"LuLu",price_halalas:800,verified_at:stamp,expires_at:expiry,source_url:"https://gcc.luluhypermarket.com/en-sa/deals/"};
  await page.route("**/plus/offers.json",r=>r.fulfill({json:{schema_version:1,offers:[fixture,{...fixture,merchant:"Nesto",price_halalas:700,source_url:"https://nestooffers.com/"}]}}));
- await page.route("http://127.0.0.1:8096/assist",r=>r.fulfill({status:200,headers:{"Access-Control-Allow-Origin":"http://127.0.0.1:8095","Content-Type":"application/json"},body:JSON.stringify({answer:"Mocked local assistant answer",model:"fixture"})}));
+ await page.route("http://127.0.0.1:8096/assist",r=>r.fulfill({status:200,headers:{"Access-Control-Allow-Origin":"http://127.0.0.1:8095","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, X-Cyberneum-Local","Content-Type":"application/json"},body:JSON.stringify({answer:"Mocked local assistant answer",model:"fixture"})}));
  await page.goto("http://127.0.0.1:8095/plus/");
  const loc=id=>page.locator("#"+id),fill=async(id,v)=>loc(id).fill(String(v)),submit=async(id)=>loc(id).locator("button:not([type=button])").first().click();
  const open=async(id)=>loc(id).locator(":scope > summary").click();
