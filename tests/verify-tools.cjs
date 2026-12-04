@@ -1,0 +1,4 @@
+const assert=require("node:assert/strict"),A=require("../plus/tools-core.js");
+for(const mode of ["add","sub","mul","div"])for(const level of ["easy","medium","hard"]){const q=A.question(mode,level,()=>.99);assert.ok(Number.isInteger(q.answer)&&q.answer>=0);assert.equal(q.answer,({add:q.a+q.b,sub:q.a-q.b,mul:q.a*q.b,div:q.a/q.b}[mode]));}
+let s=A.score({},true);s=A.score(s,true);s=A.score(s,false);assert.deepEqual(s,{answered:3,correct:2,streak:0,best:2});assert.equal(A.normalizeStats({answered:1,correct:99}).correct,1);
+const rows=[{en:"Saudi Post",ar:"البريد",keywords:"national address",category:"address"}];assert.equal(A.findServices(rows,"national address","address").length,1);assert.equal(A.findServices(rows,"البريد","work").length,0);assert.deepEqual(A.compareSkills("SAP PM, Planning","sap pm; scheduling; SAP PM"),{matched:["sap pm"],review:["scheduling"],total:2});assert.equal(A.compareSkills("","").total,0);console.log("PASS independent app enhancements");
