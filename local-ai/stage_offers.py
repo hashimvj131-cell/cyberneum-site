@@ -42,7 +42,7 @@ def validate(row, domains, now):
         raise ValueError("expired, future-dated or older than 72 hours")
     # Source verification and authorization are human/partner responsibilities;
     # schema validation alone does not prove a price.
-    return {"status":"approved","title":title,"merchant":merchant,"price_halalas":price,
+    return {"status":"approved","is_sample":False,"title":title,"merchant":merchant,"price_halalas":price,
             "source_url":source,"expires_at":expiry.isoformat(),"verified_at":checked.isoformat(),"currency":"SAR"}
 
 def stage(rows, domains, now):
