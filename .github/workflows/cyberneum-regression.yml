@@ -1,0 +1,33 @@
+name: Cyberneum development regression
+on:
+  push:
+    branches: [cyberneum-plus-phase1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: JavaScript regression suites
+        run: |
+          status=0
+          for f in tests/verify-*.cjs; do
+            echo "TEST $f"
+            node "$f" || status=1
+          done
+          exit "$status"
+      - name: Python regression suites
+        if: always()
+        working-directory: local-ai
+        run: python -m unittest discover -v -p 'test_*.py'
