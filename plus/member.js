@@ -4,13 +4,13 @@ const el=id=>document.getElementById(id),c=window.CYBERNEUM_MEMBER_CONFIG,messag
 if(!c||c.mode!=="sandbox"||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.supabaseUrl)||!c.anonKey||!/^test_[A-Za-z0-9]+$/.test(c.paddleClientToken)){message.textContent="Hosted sandbox configuration pending. No payments enabled.";return}
 let session=null,busy=false,paddleReady=false;
 el("member-auth").hidden=false;message.textContent="Sign in or create a sandbox member account.";
-async function request(path,body,auth=false){
- const response=await fetch(c.supabaseUrl+path,{method:"POST",headers:{"Content-Type":"application/json",apikey:c.anonKey,...(auth?{Authorization:"Bearer "+session}:{})},body:JSON.stringify(body),cache:"no-store",redirect:"error"});
- if(!response.ok)throw Error(response.status===401?"Please sign in with a verified account.":"Request needs review. Try refreshing or signing in again.");
- return await response.json();
+async function request(path,body,auth=false,method="POST"){
+ const response=await fetch(c.supabaseUrl+path,{method,headers:{"Content-Type":"application/json",apikey:c.anonKey,...(auth?{Authorization:"Bearer "+session}:{})},body:JSON.stringify(body),cache:"no-store",redirect:"error"});
+ if(!response.ok)throw Error(response.status===403?"Active membership or authorized access required.":response.status===401?"Please sign in with a verified account.":"Request needs review. Try refreshing or signing in again.");
+ const text=await response.text();return text?JSON.parse(text):null;
 }
 const action=name=>request("/functions/v1/billing?action="+name,{},true);
-function renderLogin(){session=null;el("member-account").hidden=true;el("member-auth").hidden=false;el("member-password").value="";el("member-status").textContent="";el("member-admin-result").textContent=""}
+function renderLogin(){session=null;el("member-account").hidden=true;el("member-auth").hidden=false;el("member-password").value="";el("member-status").textContent="";el("member-admin-result").textContent="";el("cloud-result").replaceChildren();el("cloud-savings").reset();el("member-reset").hidden=true}
 async function status(){const result=await action("status");el("member-status").textContent=(result.access?"Sandbox membership active":"Sandbox membership inactive")+" — "+String(result.reason)+(result.valid_until?" · Until "+new Date(result.valid_until).toLocaleString():"");}
 async function guard(fn){if(busy)return;busy=true;try{await fn()}catch(e){message.textContent=e.message||"Request failed."}finally{busy=false}}
 async function login(create){
@@ -24,6 +24,26 @@ async function login(create){
 }
 el("member-auth").onsubmit=e=>{e.preventDefault();guard(()=>login(false))};
 el("member-register").onclick=()=>guard(()=>login(true));
+el("member-recover").onclick=()=>guard(async()=>{
+ const email=el("member-email");if(!email.reportValidity())return;
+ const destination=location.origin+location.pathname;
+ await request("/auth/v1/recover?redirect_to="+encodeURIComponent(destination),{email:email.value.trim()});
+ message.textContent="If this address has an account, check your email for the reset link.";
+});
+const hash=new URLSearchParams(location.hash.slice(1));
+if(hash.get("type")==="recovery"&&hash.get("access_token")){
+ session=hash.get("access_token");history.replaceState(null,"",location.pathname+location.search);
+ el("member-auth").hidden=true;el("member-reset").hidden=false;
+ message.textContent="Enter a new password for the recovery session.";
+}else if(hash.has("access_token")||hash.has("refresh_token")){
+ history.replaceState(null,"",location.pathname+location.search);
+ message.textContent="Email link processed. Sign in to your verified account.";
+}
+el("member-reset").onsubmit=e=>{e.preventDefault();guard(async()=>{
+ if(!el("member-reset").reportValidity()||!session)return;
+ try{await request("/auth/v1/user",{password:el("member-new-password").value},true,"PUT");await request("/auth/v1/logout",{},true).catch(()=>{});message.textContent="Password updated. Sign in again."}
+ finally{el("member-new-password").value="";renderLogin()}
+})};
 el("member-refresh").onclick=()=>guard(status);
 el("member-signout").onclick=()=>guard(async()=>{try{await request("/auth/v1/logout",{},true)}catch{}finally{renderLogin();message.textContent="Signed out locally."}});
 async function paddle(){
@@ -39,5 +59,19 @@ el("member-checkout").onclick=()=>guard(async()=>{
  await paddle();Paddle.Checkout.open({transactionId:result.transaction_id,settings:{displayMode:"overlay"}});
 });
 el("member-portal").onclick=()=>guard(async()=>{const {url}=await action("portal");const parsed=new URL(url);if(parsed.protocol!=="https:"||!["customer-portal.paddle.com","sandbox-customer-portal.paddle.com"].includes(parsed.hostname))throw Error("Invalid portal URL");location.assign(parsed.href)});
+const cloud=(name,data={})=>request("/rest/v1/rpc/billing_sandbox_savings_"+name,data,true);
+function showSavings(rows){
+ const out=el("cloud-result");out.replaceChildren();if(!Array.isArray(rows)||!rows.length){out.textContent="No saved monthly totals.";return}
+ const dl=document.createElement("dl");for(const row of rows){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=row.month;dd.textContent="Target SAR "+(Number(row.target_halalas)/100).toFixed(2)+" · Saved SAR "+(Number(row.saved_halalas)/100).toFixed(2);dl.append(dt,dd)}out.append(dl);
+}
+const halalas=s=>/^\d+(?:\.\d{1,2})?$/.test(s)&&Number(s)<=10000000?Math.round(Number(s)*100):null;
+el("cloud-load").onclick=()=>guard(async()=>showSavings(await cloud("read")));
+el("cloud-savings").onsubmit=e=>{e.preventDefault();guard(async()=>{
+ const month=el("cloud-month").value,target=halalas(el("cloud-target").value),saved=halalas(el("cloud-actual").value);
+ if(!/^\d{4}-\d{2}$/.test(month)||target===null||saved===null)throw Error("Check monthly totals.");
+ await cloud("save",{p_month:month+"-01",p_target:target,p_saved:saved});showSavings(await cloud("read"));
+})};
+el("cloud-delete").onclick=()=>guard(async()=>{if(!confirm("Delete all your saved cloud savings totals?"))return;await cloud("delete");el("cloud-savings").reset();el("cloud-result").textContent="Cloud savings deleted."});
+el("member-health").onclick=()=>guard(async()=>{const v=await action("health");el("member-admin-result").textContent=Object.entries(v).map(([k,n])=>k.replaceAll("_"," ")+": "+String(n??"—")).join("\n")});
 el("member-admin").onclick=()=>guard(async()=>{const v=await action("admin");el("member-admin-result").textContent=Object.entries(v).map(([k,n])=>k.replaceAll("_"," ")+": "+n).join("\n")});
 })();
