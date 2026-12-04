@@ -1,7 +1,7 @@
 "use strict";
 // Versioned, same-origin static shell only. Never cache offers or account data.
-const CACHE="cyberneum-plus-shell-v16";
-const ASSETS=["./index.html","./plus.css","./plus.js","./apps.js","./tools-core.js","./optimizer-core.js","./optimizer-ui.js","./verified-core.js","./verified-basket.js","./watchlist-core.js","./verified-ui.js","./manifest.webmanifest","./icon.svg"];
+const CACHE="cyberneum-plus-shell-v17";
+const ASSETS=["./index.html","./plus.css","./plus.js","./apps.js","./tools-core.js","./life-core.js","./optimizer-core.js","./optimizer-ui.js","./verified-core.js","./verified-basket.js","./watchlist-core.js","./verified-ui.js","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("cyberneum-plus-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{
