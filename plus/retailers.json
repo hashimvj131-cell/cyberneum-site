@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "checked_date": "2026-12-04",
+  "retailers": [
+    {
+      "merchant": "Nesto",
+      "ar": "نستو",
+      "url": "https://nestooffers.com/",
+      "format": "regional flyer",
+      "domains": [
+        "nestooffers.com",
+        "www.nestooffers.com"
+      ],
+      "feed_status": "not_connected"
+    },
+    {
+      "merchant": "Panda",
+      "ar": "بنده",
+      "url": "https://www.panda.sa/",
+      "format": "online catalogue",
+      "domains": [
+        "www.panda.sa",
+        "panda.sa"
+      ],
+      "feed_status": "not_connected"
+    },
+    {
+      "merchant": "LuLu",
+      "ar": "لولو",
+      "url": "https://gcc.luluhypermarket.com/en-sa/deals/",
+      "format": "online offers",
+      "domains": [
+        "gcc.luluhypermarket.com"
+      ],
+      "feed_status": "not_connected"
+    },
+    {
+      "merchant": "Tamimi",
+      "ar": "التميمي",
+      "url": "https://www.tamimimarkets.com/tag/Weekly%20offers",
+      "format": "weekly catalogue",
+      "domains": [
+        "www.tamimimarkets.com",
+        "ecom.tamimimarkets.com"
+      ],
+      "feed_status": "not_connected"
+    },
+    {
+      "merchant": "Al Othaim",
+      "ar": "العثيم",
+      "url": "https://www.othaimmarkets.com/ar/offers",
+      "format": "regional flyer",
+      "domains": [
+        "www.othaimmarkets.com"
+      ],
+      "feed_status": "not_connected"
+    },
+    {
+      "merchant": "BinDawood",
+      "ar": "بن داود",
+      "url": "https://www.bindawood.sa/",
+      "format": "regional catalogue",
+      "domains": [
+        "www.bindawood.sa"
+      ],
+      "feed_status": "not_connected"
+    },
+    {
+      "merchant": "Danube",
+      "ar": "الدانوب",
+      "url": "https://www.danube.sa/",
+      "format": "regional catalogue",
+      "domains": [
+        "www.danube.sa"
+      ],
+      "feed_status": "not_connected"
+    },
+    {
+      "merchant": "Farm Superstores",
+      "ar": "المزرعة",
+      "url": "https://www.farm.com.sa/en/Offers_Categories",
+      "format": "regional flyer",
+      "domains": [
+        "www.farm.com.sa"
+      ],
+      "feed_status": "not_connected"
+    }
+  ]
+}
